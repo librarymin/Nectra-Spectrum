@@ -1,0 +1,53 @@
+param([string]$QtRoot = "", [switch]$CI)
+$ErrorActionPreference = 'Stop'
+Set-Location (Split-Path -Parent $PSScriptRoot)
+$root = (Get-Location).Path
+function Invoke-Native {
+    param([string]$Program, [string[]]$Arguments)
+    & $Program @Arguments
+    if ($LASTEXITCODE -ne 0) { throw "$Program failed (exit $LASTEXITCODE)" }
+}
+if (-not $QtRoot) {
+    $candidates = @(@($env:QT_ROOT_DIR, $env:QT_ROOT, $env:QTDIR) | Where-Object { $_ })
+    $detected = Get-ChildItem -Path 'C:\Qt\*\msvc2022_64','C:\Qt\*\msvc2019_64' -Directory -ErrorAction SilentlyContinue | Sort-Object FullName -Descending
+    $candidates += @($detected | ForEach-Object { $_.FullName })
+    foreach ($candidate in $candidates) {
+        if (Test-Path (Join-Path $candidate 'bin\windeployqt.exe')) { $QtRoot = $candidate; break }
+    }
+}
+if (-not $QtRoot -or -not (Test-Path (Join-Path $QtRoot 'bin\windeployqt.exe'))) {
+    throw 'Qt MSVC 64-bit kit not found. Install Qt 6.5+ with Qt Multimedia and pass the kit directory to Build-Prism.bat.'
+}
+$QtRoot = (Resolve-Path $QtRoot).Path
+$env:PATH = "$QtRoot\bin;$env:PATH"
+if (-not (Get-Command cmake -ErrorAction SilentlyContinue)) { throw 'CMake is missing from PATH. Install Visual Studio 2022 C++ desktop development and CMake.' }
+$build = Join-Path $root 'build'
+Invoke-Native 'cmake' @('-S', $root, '-B', $build, '-G', 'Visual Studio 17 2022', '-A', 'x64', "-DCMAKE_PREFIX_PATH=$QtRoot", '-DPRISM_BUILD_GUI=ON', '-DBUILD_TESTING=ON')
+Invoke-Native 'cmake' @('--build', $build, '--config', 'Release', '--parallel')
+Invoke-Native 'ctest' @('--test-dir', $build, '-C', 'Release', '--output-on-failure')
+$stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
+$dist = Join-Path $root "dist\PrismSpectrum-$stamp"
+New-Item -Path (Join-Path $root "dist") -ItemType Directory -Force | Out-Null
+New-Item -Path $dist -ItemType Directory | Out-Null
+$exe = Join-Path $dist 'PrismSpectrum.exe'
+Copy-Item (Join-Path $build 'Release\PrismSpectrum.exe') $exe
+Invoke-Native (Join-Path $QtRoot 'bin\windeployqt.exe') @('--release','--qmldir',(Join-Path $root 'qml'),$exe)
+foreach ($required in @('PrismSpectrum.exe', 'Qt6Core.dll', 'platforms\qwindows.dll')) {
+    if (-not (Test-Path (Join-Path $dist $required))) { throw "Missing deployed dependency: $required" }
+}
+Copy-Item -Path 'Run-Prism.cmd','Run-Prism.bat','Install-FFmpeg.bat','PORTABLE-README.txt' -Destination $dist
+# Preserve relevant Qt notices shipped with the kit, if available.
+foreach ($notice in @('LICENSES','LICENSE.LGPL3','LICENSE.GPL3','LICENSE.FDL')) {
+    $source = Join-Path $QtRoot $notice
+    if (Test-Path $source) { Copy-Item $source $dist -Recurse }
+}
+# Test from the deployed directory and remove Qt's SDK bin from PATH.
+$env:PATH = (($env:PATH -split ';') | Where-Object { $_ -ne "$QtRoot\bin" }) -join ';'
+$process = Start-Process -FilePath $exe -ArgumentList '--smoke-test' -WorkingDirectory $dist -PassThru
+if (-not $process.WaitForExit(60000)) { $process.Kill(); throw 'Portable smoke test timed out' }
+if ($process.ExitCode -ne 0) { throw "Portable project/GUI smoke test failed (exit $($process.ExitCode))" }
+$artifact = Join-Path $root "dist\Prism-Spectrum-Studio-v0.21-win64-$stamp.zip"
+Compress-Archive -Path (Join-Path $dist '*') -DestinationPath $artifact
+Write-Host "Portable executable: $exe"
+Write-Host "Portable ZIP: $artifact"
+if ($CI) { Write-Host 'Windows portable build and smoke test completed.' }

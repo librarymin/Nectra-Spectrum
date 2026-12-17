@@ -1,0 +1,34 @@
+v0.17 validation — GCC C++20, Linux, CPU reference
+=== alpha ===
+PASS: straight RGBA alpha; transparent=53525, partial=4075, opaque=0
+=== automation ===
+PASS: new properties, easing, color, hold preset, offsets, exact move, collision, clear, copy, rendered color
+=== bloom ===
+PASS: bloom off/zero, horizontal+vertical halo, threshold, odd dimensions, premultiplied alpha, empty surface, perspective orb
+=== core ===
+PASS: FFT bin, soft knee, node routing, 10 render modes, RGB raster, extreme gain
+=== design ===
+PASS: gradients, palettes, width/gap, flat caps CPU coverage, layer transform and animated background
+=== direct_plan ===
+PASS: native eligibility, codec/container restrictions, stream-copy mux, QP, strict fallback and SDK stub
+=== dynamics ===
+PASS: calibrated log band, silence gate, bounded AGC, attack/release and FPS independence, reset and legacy
+=== encoding ===
+PASS: codec selection, strict mode, fallback order, container and quality args
+=== frame_queue ===
+PASS: FIFO, bounded backpressure, close/drain, cancellation, memory budget
+=== frame_slots ===
+PASS: 30,000 randomized slot transitions, FIFO, wrap, full/empty, drain and readback budget
+=== gpu ===
+PASS: instance layout, primitive coverage, opaque/transparent alpha, premultiplied reference layer, surface validation
+PASS: non-Windows CPU fallback contract
+=== motion ===
+PASS: no-op equality, camera, bounded echo, seek/resize clear, deterministic beat glitch, 5 presets, particle determinism and layered alpha
+=== timeline ===
+PASS: sorted keyframes, hold/linear/smooth interpolation, validation, layer add/duplicate/order/remove, clip/opacity/transform, routing and node layout
+=== perf ===
+PASS: 40 randomized scenes, exact RGBA equality for annular raster and Bloom
+c492213364896435cc5197fea3b069927e89f44d55280e6d43366a1f50f301c4  /tmp/p17-off.rgb
+c492213364896435cc5197fea3b069927e89f44d55280e6d43366a1f50f301c4  /tmp/p16-legacy.rgb
+ASXD2 4–12s: 640x360, H.264/AAC, 30fps, 240 frames, 8 seconds; full decode success.
+Windows Qt/DirectX/NVENC not tested; CMake/Qt6 tools unavailable.

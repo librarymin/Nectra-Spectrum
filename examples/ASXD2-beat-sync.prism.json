@@ -1,0 +1,1058 @@
+{
+  "schema": "prism-spectrum",
+  "version": 8,
+  "settings": {
+    "style": "bars",
+    "count": 144,
+    "radius": 24,
+    "sensitivity": 95,
+    "headroom": 18,
+    "barLength": 90,
+    "smooth": 70,
+    "glow": 38,
+    "dim": 45,
+    "mirror": true,
+    "showText": false,
+    "postBloom": true,
+    "enhanced": true,
+    "autoGain": true,
+    "attackMs": 35,
+    "releaseMs": 180,
+    "noiseFloor": -80,
+    "spectralTilt": 2,
+    "bloomStrength": 55,
+    "bloomThreshold": 28,
+    "bloomRadius": 14,
+    "particleDensity": 100,
+    "particleSpeed": 100,
+    "particleTrail": 30,
+    "particleMode": 0,
+    "particleLife": 100,
+    "particleSize": 100,
+    "motionZoom": 0,
+    "motionShake": 0,
+    "motionSpin": 0,
+    "echoAmount": 0,
+    "echoMs": 500,
+    "glitchAmount": 0,
+    "color1": "#85f7da",
+    "color2": "#7695ff",
+    "color3": "#76cbeb",
+    "bgColor": "#080f1d",
+    "colorMode": 0,
+    "gradientMid": 50,
+    "gradientAngle": 0,
+    "barWidth": 100,
+    "barGap": 46,
+    "barCap": 0,
+    "barDirection": 0,
+    "backgroundMode": 0,
+    "backgroundIntensity": 18,
+    "backgroundSpeed": 55,
+    "title": "ASXD2",
+    "artist": "",
+    "resolution": "1920x1080",
+    "fps": 30,
+    "quality": 12,
+    "encoder": "auto",
+    "codec": "h264",
+    "container": "mp4",
+    "bitDepth": 8,
+    "transparent": false,
+    "graphics": "auto",
+    "clipStart": 4,
+    "clipEnd": 12
+  },
+  "graph": {
+    "spectrum": {
+      "source": "full",
+      "strength": 70
+    },
+    "pulse": {
+      "source": "sub",
+      "strength": 48
+    },
+    "particles": {
+      "source": "treble",
+      "strength": 54
+    },
+    "shockwave": {
+      "source": "beat",
+      "strength": 45
+    },
+    "bloom": {
+      "source": "bass",
+      "strength": 60
+    },
+    "rotation": {
+      "source": "mid",
+      "strength": 12
+    },
+    "zoom": {
+      "source": null,
+      "strength": 15
+    },
+    "chroma": {
+      "source": null,
+      "strength": 24
+    }
+  },
+  "layers": [
+    {
+      "id": 1,
+      "name": "ASXD2 Beat Sync",
+      "enabled": true,
+      "style": -1,
+      "start": 0,
+      "end": -1,
+      "values": [
+        100,
+        100,
+        0,
+        0,
+        0,
+        100,
+        100,
+        100,
+        0,
+        -1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "keys": [
+        {
+          "property": 1,
+          "time": 4,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 1,
+          "time": 4.033333333,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 4.066666667,
+          "value": 118.8813934,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 4.233333333,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 1,
+          "time": 4.333333333,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 4.366666667,
+          "value": 120.1702271,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 4.533333333,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 1,
+          "time": 4.666666667,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 4.7,
+          "value": 120.9184189,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 4.866666667,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 1,
+          "time": 5,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 5.033333333,
+          "value": 114.5250778,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 5.2,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 1,
+          "time": 5.3,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 5.333333333,
+          "value": 120.9250031,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 5.5,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 1,
+          "time": 5.633333333,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 5.666666667,
+          "value": 117.5091019,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 5.833333333,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 1,
+          "time": 5.966666667,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 6,
+          "value": 121.5426102,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 6.166666667,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 1,
+          "time": 6.266666667,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 6.3,
+          "value": 121.4690552,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 6.466666667,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 1,
+          "time": 6.6,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 6.633333333,
+          "value": 117.8533936,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 6.8,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 1,
+          "time": 6.933333333,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 6.966666667,
+          "value": 119.3746185,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 7.133333333,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 1,
+          "time": 7.233333333,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 7.266666667,
+          "value": 118.5470963,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 7.433333333,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 1,
+          "time": 7.566666667,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 7.6,
+          "value": 121.6755905,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 7.766666667,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 1,
+          "time": 7.9,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 7.933333333,
+          "value": 119.2231827,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 8.1,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 1,
+          "time": 8.2,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 8.233333333,
+          "value": 121.1513748,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 8.4,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 1,
+          "time": 8.533333333,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 8.566666667,
+          "value": 121.311554,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 8.733333333,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 1,
+          "time": 8.866666667,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 8.9,
+          "value": 124.7121353,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 9.066666667,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 1,
+          "time": 9.166666667,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 9.2,
+          "value": 117.4593201,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 9.366666667,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 1,
+          "time": 9.5,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 9.533333333,
+          "value": 119.9007263,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 9.7,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 1,
+          "time": 9.833333333,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 9.866666667,
+          "value": 122.0790176,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 10.03333333,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 1,
+          "time": 10.13333333,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 10.16666667,
+          "value": 120.4375305,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 10.33333333,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 1,
+          "time": 10.46666667,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 10.5,
+          "value": 121.5521469,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 10.66666667,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 1,
+          "time": 10.8,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 10.83333333,
+          "value": 117.1603546,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 11,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 1,
+          "time": 11.1,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 11.13333333,
+          "value": 119.6702118,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 11.3,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 1,
+          "time": 11.43333333,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 11.46666667,
+          "value": 113.1056824,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 11.63333333,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 1,
+          "time": 11.76666667,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 11.8,
+          "value": 115.4267578,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 11.96666667,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 1,
+          "time": 12,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 7,
+          "time": 4,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 7,
+          "time": 4.033333333,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 4.066666667,
+          "value": 150.1537018,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 4.233333333,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 7,
+          "time": 4.333333333,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 4.366666667,
+          "value": 153.577179,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 4.533333333,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 7,
+          "time": 4.666666667,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 4.7,
+          "value": 155.5645447,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 4.866666667,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 7,
+          "time": 5,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 5.033333333,
+          "value": 138.5822449,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 5.2,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 7,
+          "time": 5.3,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 5.333333333,
+          "value": 155.5820312,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 5.5,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 7,
+          "time": 5.633333333,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 5.666666667,
+          "value": 146.5085602,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 5.833333333,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 7,
+          "time": 5.966666667,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 6,
+          "value": 157.2225647,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 6.166666667,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 7,
+          "time": 6.266666667,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 6.3,
+          "value": 157.0271759,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 6.466666667,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 7,
+          "time": 6.6,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 6.633333333,
+          "value": 147.4230652,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 6.8,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 7,
+          "time": 6.933333333,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 6.966666667,
+          "value": 151.4638214,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 7.133333333,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 7,
+          "time": 7.233333333,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 7.266666667,
+          "value": 149.2657166,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 7.433333333,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 7,
+          "time": 7.566666667,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 7.6,
+          "value": 157.5757904,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 7.766666667,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 7,
+          "time": 7.9,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 7.933333333,
+          "value": 151.0615692,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 8.1,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 7,
+          "time": 8.2,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 8.233333333,
+          "value": 156.1833496,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 8.4,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 7,
+          "time": 8.533333333,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 8.566666667,
+          "value": 156.6088104,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 8.733333333,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 7,
+          "time": 8.866666667,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 8.9,
+          "value": 165.6416016,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 9.066666667,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 7,
+          "time": 9.166666667,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 9.2,
+          "value": 146.3763123,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 9.366666667,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 7,
+          "time": 9.5,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 9.533333333,
+          "value": 152.8613129,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 9.7,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 7,
+          "time": 9.833333333,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 9.866666667,
+          "value": 158.6473999,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 10.03333333,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 7,
+          "time": 10.13333333,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 10.16666667,
+          "value": 154.2871857,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 10.33333333,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 7,
+          "time": 10.46666667,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 10.5,
+          "value": 157.2478943,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 10.66666667,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 7,
+          "time": 10.8,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 10.83333333,
+          "value": 145.5821838,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 11,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 7,
+          "time": 11.1,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 11.13333333,
+          "value": 152.2489929,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 11.3,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 7,
+          "time": 11.43333333,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 11.46666667,
+          "value": 134.8119659,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 11.63333333,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 7,
+          "time": 11.76666667,
+          "value": 100,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 11.8,
+          "value": 140.9773254,
+          "interpolation": 4
+        },
+        {
+          "property": 7,
+          "time": 11.96666667,
+          "value": 100,
+          "interpolation": 0
+        },
+        {
+          "property": 7,
+          "time": 12,
+          "value": 100,
+          "interpolation": 0
+        }
+      ]
+    }
+  ],
+  "nodeLayout": [],
+  "images": {
+    "background": null,
+    "art": null
+  }
+}

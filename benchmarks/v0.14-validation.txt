@@ -1,0 +1,17 @@
+v0.14 portable validation (GCC C++20 -O2, Linux, no Windows hardware)
+PASS core
+PASS timeline
+PASS gpu-contract (CPU pack/coverage and non-Windows stub)
+PASS bloom
+PASS alpha
+PASS encoding
+PASS dynamics
+PASS design
+PASS frame-queue
+PASS frame-slots (30,000 randomized transitions, full/empty, FIFO, wrap, drain, aligned readback budget)
+PASS performance (40 randomized exact CPU RGBA comparisons)
+ASXD2 4..6s, 640x360 30fps Aurora, 60 RGB frames:
+SHA256 c492213364896435cc5197fea3b069927e89f44d55280e6d43366a1f50f301c4
+Matches v0.13.
+NOT RUN Windows Qt build, WARP/hardware sync vs async byte comparison,
+GPU throughput, NVENC, or actual Qt export fallback.

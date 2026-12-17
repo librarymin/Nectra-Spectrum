@@ -1,0 +1,56 @@
+v0.19 validation — GCC C++20/Linux CPU reference
+=== alpha ===
+PASS: straight RGBA alpha; transparent=53525, partial=4075, opaque=0
+=== automation ===
+PASS: new properties, easing, color, hold preset, offsets, exact move, collision, clear, copy, rendered color
+=== beat_sync ===
+120: 120 confidence 0.982745 onsets 23 grid 23
+90: 89.9866 confidence 0.968471 onsets 17 grid 17
+160: 159.996 confidence 0.964882
+PASS: silence, tempo, onset/grid timing, cancellation, frame snap, baseline, conflict and capacity safety, rendering
+=== bloom ===
+PASS: bloom off/zero, horizontal+vertical halo, threshold, odd dimensions, premultiplied alpha, empty surface, perspective orb
+=== core ===
+PASS: FFT bin, soft knee, node routing, 10 render modes, RGB raster, extreme gain
+=== design ===
+PASS: gradients, palettes, width/gap, flat caps CPU coverage, layer transform and animated background
+=== direct_plan ===
+PASS: native eligibility, codec/container restrictions, stream-copy mux, QP, strict fallback and SDK stub
+=== dynamics ===
+PASS: calibrated log band, silence gate, bounded AGC, attack/release and FPS independence, reset and legacy
+=== encoding ===
+PASS: codec selection, strict mode, fallback order, container and quality args
+=== frame_queue ===
+PASS: FIFO, bounded backpressure, close/drain, cancellation, memory budget
+=== frame_slots ===
+PASS: 30,000 randomized slot transitions, FIFO, wrap, full/empty, drain and readback budget
+=== gpu ===
+PASS: instance layout, primitive coverage, opaque/transparent alpha, premultiplied reference layer, surface validation
+PASS: non-Windows CPU fallback contract
+=== motion ===
+PASS: no-op equality, camera, bounded echo, seek/resize clear, deterministic beat glitch, 5 presets, particle determinism and layered alpha
+=== timeline ===
+PASS: sorted keyframes, hold/linear/smooth interpolation, validation, layer add/duplicate/order/remove, clip/opacity/transform, routing and node layout
+=== optimization ===
+PASS: raw FFT LRU, identity/invalidation, six layer exact geometry, cache replay, hidden layers, parallel raster/Bloom bytes
+=== perf ===
+PASS: 40 randomized scenes, exact RGBA equality for annular raster and Bloom
+Final no-op RGB SHA-256:
+c492213364896435cc5197fea3b069927e89f44d55280e6d43366a1f50f301c4  /tmp/p19-final.rgb
+Independent FFT + serial CPU vs shared FFT + parallel CPU (720p Orbit, 2 layers):
+3a552f9ace914fdc7e91994341e793eed94342134db129963f09692b8bdbcb2f  /tmp/p19-serial.rgb
+3a552f9ace914fdc7e91994341e793eed94342134db129963f09692b8bdbcb2f  /tmp/p19-parallel.rgb
+stage,case,baseline_ms_per_frame,optimized_ms_per_frame,speedup,frames
+analysis+geometry,1 layers,0.148999,0.14221,1.04774,120
+analysis+geometry,3 layers,0.473111,0.229504,2.06145,120
+analysis+geometry,6 layers,0.835105,0.376572,2.21765,120
+CPU raster+bloom,1280x720,33.4205,27.6296,1.20959,8
+CPU raster+bloom,1920x1080,73.6736,19.1518,3.84683,8
+CPU raster+bloom,3840x2160,275.018,61.7527,4.45353,8
+ASXD2 4K60 test: 3840x2160, 60fps, 120 frames, H.264/AAC, 2 seconds, full decode success; pipeline wall 35.82 seconds (concurrent work).
+Beat analysis: 185.978 BPM, confidence 0.58826, 131 onsets, 67 grid markers
+Generated 6 pulses, 38 keys
+0/120 frames
+60/120 frames
+Rendered 120 frames; shared FFT transforms 120
+Windows Qt/DirectX/NVENC not tested; CMake/Qt6 unavailable.

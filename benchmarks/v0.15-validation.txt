@@ -1,0 +1,12 @@
+Linux GCC C++20 -O2, no GPU / Windows SDK / Qt / NVIDIA SDK
+PASS: 12 regression executables including native eligibility, mux plan, strict fallback, absent SDK stub.
+PASS: ASXD2 4..6s 640x360 30fps Aurora CPU RGB (60 frames)
+SHA256 c492213364896435cc5197fea3b069927e89f44d55280e6d43366a1f50f301c4
+Matches v0.14.
+FFmpeg software-generated elementary streams (NO NATIVE HARDWARE):
+H.264 / MP4  60 decoded video frames, AAC, decode PASS
+H.264 / MKV  60 decoded video frames, AAC, decode PASS
+HEVC  / MP4  60 decoded video frames, AAC, decode PASS
+HEVC  / MKV  60 decoded video frames, AAC, decode PASS
+NOT RUN: Windows SDK/Qt compilation, native D3D12 GPU composition,
+NVENC texture registration/encoding, actual runtime fallback or performance.

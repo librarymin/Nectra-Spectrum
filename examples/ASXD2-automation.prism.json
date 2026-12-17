@@ -1,0 +1,266 @@
+{
+  "schema": "prism-spectrum",
+  "version": 8,
+  "settings": {
+    "style": "bars",
+    "count": 144,
+    "radius": 24,
+    "sensitivity": 95,
+    "headroom": 18,
+    "barLength": 90,
+    "smooth": 70,
+    "glow": 38,
+    "dim": 45,
+    "mirror": true,
+    "showText": false,
+    "postBloom": true,
+    "enhanced": true,
+    "autoGain": true,
+    "attackMs": 35,
+    "releaseMs": 180,
+    "noiseFloor": -80,
+    "spectralTilt": 2,
+    "bloomStrength": 55,
+    "bloomThreshold": 28,
+    "bloomRadius": 14,
+    "particleDensity": 100,
+    "particleSpeed": 100,
+    "particleTrail": 30,
+    "particleMode": 0,
+    "particleLife": 100,
+    "particleSize": 100,
+    "motionZoom": 0,
+    "motionShake": 0,
+    "motionSpin": 0,
+    "echoAmount": 0,
+    "echoMs": 500,
+    "glitchAmount": 0,
+    "color1": "#85f7da",
+    "color2": "#7695ff",
+    "color3": "#76cbeb",
+    "bgColor": "#080f1d",
+    "colorMode": 0,
+    "gradientMid": 50,
+    "gradientAngle": 0,
+    "barWidth": 100,
+    "barGap": 46,
+    "barCap": 0,
+    "barDirection": 0,
+    "backgroundMode": 0,
+    "backgroundIntensity": 18,
+    "backgroundSpeed": 55,
+    "title": "ASXD2",
+    "artist": "",
+    "resolution": "1920x1080",
+    "fps": 30,
+    "quality": 12,
+    "encoder": "auto",
+    "codec": "h264",
+    "container": "mp4",
+    "bitDepth": 8,
+    "transparent": false,
+    "graphics": "auto",
+    "clipStart": 4,
+    "clipEnd": 12
+  },
+  "graph": {
+    "spectrum": {
+      "source": "full",
+      "strength": 70
+    },
+    "pulse": {
+      "source": "sub",
+      "strength": 48
+    },
+    "particles": {
+      "source": "treble",
+      "strength": 54
+    },
+    "shockwave": {
+      "source": "beat",
+      "strength": 45
+    },
+    "bloom": {
+      "source": "bass",
+      "strength": 60
+    },
+    "rotation": {
+      "source": "mid",
+      "strength": 12
+    },
+    "zoom": {
+      "source": null,
+      "strength": 15
+    },
+    "chroma": {
+      "source": null,
+      "strength": 24
+    }
+  },
+  "layers": [
+    {
+      "id": 1,
+      "name": "ASXD2 Automation",
+      "enabled": true,
+      "style": -1,
+      "start": 0,
+      "end": -1,
+      "values": [
+        100,
+        100,
+        0,
+        0,
+        0,
+        100,
+        100,
+        100,
+        0,
+        -1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "keys": [
+        {
+          "property": 8,
+          "time": 4,
+          "value": 0,
+          "interpolation": 2
+        },
+        {
+          "property": 8,
+          "time": 6.0,
+          "value": 65,
+          "interpolation": 3
+        },
+        {
+          "property": 8,
+          "time": 8.0,
+          "value": 170,
+          "interpolation": 4
+        },
+        {
+          "property": 8,
+          "time": 10.0,
+          "value": 270,
+          "interpolation": 2
+        },
+        {
+          "property": 8,
+          "time": 12,
+          "value": 360,
+          "interpolation": 2
+        },
+        {
+          "property": 1,
+          "time": 4,
+          "value": 80,
+          "interpolation": 4
+        },
+        {
+          "property": 1,
+          "time": 6.0,
+          "value": 100,
+          "interpolation": 2
+        },
+        {
+          "property": 1,
+          "time": 9.2,
+          "value": 115,
+          "interpolation": 2
+        },
+        {
+          "property": 1,
+          "time": 12,
+          "value": 90,
+          "interpolation": 2
+        },
+        {
+          "property": 4,
+          "time": 4,
+          "value": 0,
+          "interpolation": 2
+        },
+        {
+          "property": 4,
+          "time": 8.0,
+          "value": 65,
+          "interpolation": 2
+        },
+        {
+          "property": 4,
+          "time": 12,
+          "value": 180,
+          "interpolation": 2
+        },
+        {
+          "property": 9,
+          "time": 4,
+          "value": 0,
+          "interpolation": 0
+        },
+        {
+          "property": 9,
+          "time": 6.0,
+          "value": 2,
+          "interpolation": 0
+        },
+        {
+          "property": 9,
+          "time": 8.0,
+          "value": 3,
+          "interpolation": 0
+        },
+        {
+          "property": 9,
+          "time": 10.0,
+          "value": 4,
+          "interpolation": 0
+        },
+        {
+          "property": 13,
+          "time": 4,
+          "value": 0,
+          "interpolation": 2
+        },
+        {
+          "property": 13,
+          "time": 8.0,
+          "value": 20,
+          "interpolation": 2
+        },
+        {
+          "property": 13,
+          "time": 12,
+          "value": -25,
+          "interpolation": 2
+        },
+        {
+          "property": 14,
+          "time": 4,
+          "value": 0,
+          "interpolation": 2
+        },
+        {
+          "property": 14,
+          "time": 10.0,
+          "value": 0,
+          "interpolation": 2
+        },
+        {
+          "property": 14,
+          "time": 12,
+          "value": -45,
+          "interpolation": 2
+        }
+      ]
+    }
+  ],
+  "nodeLayout": [],
+  "images": {
+    "background": null,
+    "art": null
+  }
+}

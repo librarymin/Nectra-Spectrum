@@ -1,0 +1,9 @@
+#pragma once
+namespace prism::gpu {
+inline constexpr char primitiveShader[]=R"PRISM_HLSL(
+@PRISM_SHADER_SOURCE@
+)PRISM_HLSL";
+inline constexpr char bloomShader[]=R"PRISM_HLSL(
+@PRISM_BLOOM_SOURCE@
+)PRISM_HLSL";
+}

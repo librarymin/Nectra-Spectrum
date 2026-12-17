@@ -1,0 +1,38 @@
+PASS: straight RGBA alpha; transparent=53525, partial=4075, opaque=0
+PASS alpha_test
+PASS: new properties, easing, color, hold preset, offsets, exact move, collision, clear, copy, rendered color
+PASS automation_test
+120: 120 confidence 0.982745 onsets 23 grid 23
+90: 89.9866 confidence 0.968471 onsets 17 grid 17
+160: 159.996 confidence 0.964882
+PASS: silence, tempo, onset/grid timing, cancellation, frame snap, baseline, conflict and capacity safety, rendering
+PASS beat_sync_test
+PASS: bloom off/zero, horizontal+vertical halo, threshold, odd dimensions, premultiplied alpha, empty surface, perspective orb
+PASS bloom_test
+PASS: FFT bin, soft knee, node routing, 10 render modes, RGB raster, extreme gain
+PASS core_test
+PASS: gradients, palettes, width/gap, flat caps CPU coverage, layer transform and animated background
+PASS design_test
+PASS: native eligibility, codec/container restrictions, stream-copy mux, QP, strict fallback and SDK stub
+PASS direct_plan_test
+PASS: calibrated log band, silence gate, bounded AGC, attack/release and FPS independence, reset and legacy
+PASS dynamics_test
+PASS: bounded timeline undo/redo, branch and collision safety, auto-key transaction, waveform extrema, zoom, clipping and reset
+PASS editor_test
+PASS: codec selection, strict mode, fallback order, container and quality args
+PASS encoding_test
+PASS: FIFO, bounded backpressure, close/drain, cancellation, memory budget
+PASS frame_queue_test
+PASS: 30,000 randomized slot transitions, FIFO, wrap, full/empty, drain and readback budget
+PASS frame_slots_test
+PASS: instance layout, primitive coverage, opaque/transparent alpha, premultiplied reference layer, surface validation
+PASS: non-Windows CPU fallback contract
+PASS gpu_test
+PASS: no-op equality, camera, bounded echo, seek/resize clear, deterministic beat glitch, 5 presets, particle determinism and layered alpha
+PASS motion_test
+PASS: raw FFT LRU, identity/invalidation, six layer exact geometry, cache replay, hidden layers, parallel raster/Bloom bytes
+PASS optimization_test
+PASS: 40 randomized scenes, exact RGBA equality for annular raster and Bloom
+PASS performance_test
+PASS: sorted keyframes, hold/linear/smooth interpolation, validation, layer add/duplicate/order/remove, clip/opacity/transform, routing and node layout
+PASS timeline_test

@@ -1,0 +1,7 @@
+stage,case,baseline_ms_per_frame,optimized_ms_per_frame,speedup,frames
+analysis+geometry,1 layers,0.148999,0.14221,1.04774,120
+analysis+geometry,3 layers,0.473111,0.229504,2.06145,120
+analysis+geometry,6 layers,0.835105,0.376572,2.21765,120
+CPU raster+bloom,1280x720,33.4205,27.6296,1.20959,8
+CPU raster+bloom,1920x1080,73.6736,19.1518,3.84683,8
+CPU raster+bloom,3840x2160,275.018,61.7527,4.45353,8

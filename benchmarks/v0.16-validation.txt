@@ -1,0 +1,10 @@
+Linux GCC C++20 -O2
+PASS 13 portable regression executables
+PASS motion: Off exact pixels, camera, bounded echo, seek/resize, deterministic glitch,
+5 presets/particle determinism, 10 visual styles and multilayer alpha/Bloom.
+ASXD2 4..6 seconds 640x360 30fps, Aurora Off 60 frames:
+SHA256 c492213364896435cc5197fea3b069927e89f44d55280e6d43366a1f50f301c4
+Matches v0.15.
+Comparison clip: ASXD2 4..9s, 4 synchronized CPU CLI panels,
+1280x720 30fps, H.264+AAC, 150 frames.
+NOT RUN Windows Qt/D3D12/NVENC hardware.

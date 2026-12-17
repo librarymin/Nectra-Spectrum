@@ -1,0 +1,30 @@
+name: Windows portable build
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt 6.8 LTS
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          modules: qtmultimedia
+      - name: Build, deploy and test
+        shell: pwsh
+        run: ./tools/Build-Portable.ps1 -QtRoot "$env:QT_ROOT_DIR" -CI
+      - name: Upload portable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Prism-Spectrum-Studio-v0.21-Windows-x64
+          path: dist/Prism-Spectrum-Studio-v0.21-win64-*.zip
+          if-no-files-found: error
