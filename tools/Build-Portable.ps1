@@ -43,9 +43,23 @@ foreach ($notice in @('LICENSES','LICENSE.LGPL3','LICENSE.GPL3','LICENSE.FDL')) 
 }
 # Test from the deployed directory and remove Qt's SDK bin from PATH.
 $env:PATH = (($env:PATH -split ';') | Where-Object { $_ -ne "$QtRoot\bin" }) -join ';'
-$process = Start-Process -FilePath $exe -ArgumentList '--smoke-test' -WorkingDirectory $dist -PassThru
-if (-not $process.WaitForExit(60000)) { $process.Kill(); throw 'Portable smoke test timed out' }
+# Emit Qt/QML startup diagnostics on Windows even for the GUI executable.
+$env:QT_FORCE_STDERR_LOGGING = '1'
+$env:QT_MESSAGE_PATTERN = '%{type}: %{message}'
+$smokeOut = Join-Path $dist 'smoke-stdout.log'
+$smokeErr = Join-Path $dist 'smoke-stderr.log'
+$process = Start-Process -FilePath $exe -ArgumentList '--smoke-test' -WorkingDirectory $dist -RedirectStandardOutput $smokeOut -RedirectStandardError $smokeErr -PassThru
+$finished = $process.WaitForExit(60000)
+if (-not $finished) { $process.Kill(); $process.WaitForExit() }
+foreach ($log in @($smokeOut, $smokeErr)) {
+    if (Test-Path $log) {
+        Write-Host "=== $(Split-Path $log -Leaf) ==="
+        Get-Content $log -Encoding UTF8
+    }
+}
+if (-not $finished) { throw 'Portable smoke test timed out' }
 if ($process.ExitCode -ne 0) { throw "Portable project/GUI smoke test failed (exit $($process.ExitCode))" }
+Remove-Item $smokeOut, $smokeErr -ErrorAction SilentlyContinue
 $artifact = Join-Path $root "dist\Prism-Spectrum-Studio-v0.21-win64-$stamp.zip"
 Compress-Archive -Path (Join-Path $dist '*') -DestinationPath $artifact
 Write-Host "Portable executable: $exe"
