@@ -1,4 +1,4 @@
-Prism Spectrum Studio v0.21 — Windows x64 portable
+Prism Spectrum Studio v0.22 — Windows x64 portable
 ===================================================
 Extract the ENTIRE ZIP before starting PrismSpectrum.exe or Run-Prism.bat.
 Keep the Qt DLLs, platform plugins and QML folders alongside the executable.
@@ -20,3 +20,7 @@ https://doc.qt.io/qt-6/licensing.html
 https://download.qt.io/archive/qt/6.8/6.8.3/submodules/
 Users may replace compatible Qt libraries. Review applicable notices and
 source availability before publicly redistributing this package.
+
+Preview FPS is independent from the export FPS. Select 30 or 60 in the
+preview toolbar. The measured preview FPS counts frames generated, not
+monitor refresh. The app uses the Windows system D3DCompiler_47.dll.

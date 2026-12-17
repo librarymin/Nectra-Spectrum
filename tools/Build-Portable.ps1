@@ -31,7 +31,11 @@ New-Item -Path (Join-Path $root "dist") -ItemType Directory -Force | Out-Null
 New-Item -Path $dist -ItemType Directory | Out-Null
 $exe = Join-Path $dist 'PrismSpectrum.exe'
 Copy-Item (Join-Path $build 'Release\PrismSpectrum.exe') $exe
-Invoke-Native (Join-Path $QtRoot 'bin\windeployqt.exe') @('--release','--qmldir',(Join-Path $root 'qml'),$exe)
+Invoke-Native (Join-Path $QtRoot 'bin\windeployqt.exe') @('--release','--no-system-d3d-compiler','--qmldir',(Join-Path $root 'qml'),$exe)
+# Windows 10/11 provides a current compiler; never ship a stale app-local DLL.
+$localCompiler = Join-Path $dist 'd3dcompiler_47.dll'
+if (Test-Path $localCompiler) { Remove-Item -LiteralPath $localCompiler }
+if (-not (Test-Path (Join-Path $env:WINDIR 'System32\d3dcompiler_47.dll'))) { throw 'Windows system D3D compiler is unavailable.' }
 foreach ($required in @('PrismSpectrum.exe', 'Qt6Core.dll', 'platforms\qwindows.dll')) {
     if (-not (Test-Path (Join-Path $dist $required))) { throw "Missing deployed dependency: $required" }
 }
@@ -60,7 +64,7 @@ foreach ($log in @($smokeOut, $smokeErr)) {
 if (-not $finished) { throw 'Portable smoke test timed out' }
 if ($process.ExitCode -ne 0) { throw "Portable project/GUI smoke test failed (exit $($process.ExitCode))" }
 Remove-Item $smokeOut, $smokeErr -ErrorAction SilentlyContinue
-$artifact = Join-Path $root "dist\Prism-Spectrum-Studio-v0.21-win64-$stamp.zip"
+$artifact = Join-Path $root "dist\Prism-Spectrum-Studio-v0.22-win64-$stamp.zip"
 Compress-Archive -Path (Join-Path $dist '*') -DestinationPath $artifact
 Write-Host "Portable executable: $exe"
 Write-Host "Portable ZIP: $artifact"

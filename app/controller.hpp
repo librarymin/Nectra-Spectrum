@@ -5,6 +5,8 @@
 #include "edit_history.hpp"
 #include "waveform.hpp"
 #include "qt_renderer.hpp"
+#include "preview_clock.hpp"
+#include <QElapsedTimer>
 #include <QObject>
 #include <QImage>
 #include <QMediaPlayer>
@@ -26,6 +28,9 @@ class Controller final: public QObject {
  Q_PROPERTY(bool projectDirty READ projectDirty NOTIFY sessionChanged)
  Q_PROPERTY(bool recoveryAvailable READ recoveryAvailable NOTIFY sessionChanged)
  Q_PROPERTY(QStringList recentProjects READ recentProjects NOTIFY sessionChanged)
+ Q_PROPERTY(int previewFps READ previewFps NOTIFY previewChanged)
+ Q_PROPERTY(double measuredPreviewFps READ measuredPreviewFps NOTIFY previewChanged)
+ Q_PROPERTY(double previewFrameMs READ previewFrameMs NOTIFY previewChanged)
  Q_PROPERTY(QVariantMap settings READ settings NOTIFY settingsChanged)
  Q_PROPERTY(QVariantList routes READ routes NOTIFY routesChanged)
  Q_PROPERTY(QVariantList layers READ layers NOTIFY layersChanged)
@@ -63,6 +68,10 @@ public:
  QVariantList onsetMarkers()const;QVariantList gridMarkers()const;
  bool canUndo()const{return history.canUndo();}
  bool canRedo()const{return history.canRedo();}
+ int previewFps()const{return previewFps_;}
+ double measuredPreviewFps()const{return measuredPreviewFps_;}
+ double previewFrameMs()const{return previewFrameMs_;}
+ Q_INVOKABLE void setPreviewFps(int);
  Q_INVOKABLE void undoTimeline();
  Q_INVOKABLE void redoTimeline();
  Q_INVOKABLE QVariantList waveform(double start,double end,int columns)const;
@@ -107,7 +116,7 @@ public:
  Q_INVOKABLE void exportVideo(const QUrl&);
  Q_INVOKABLE void cancel();
 signals:
- void sessionChanged();
+ void sessionChanged();void previewChanged();
  void beatChanged();void waveformChanged();void historyChanged();
  void settingsChanged();void routesChanged();void layersChanged();void nodesChanged();void frameChanged();void mediaChanged();void jobChanged();
 private:
@@ -118,6 +127,11 @@ private:
  QByteArray decodeData;QString audioPath,audioName_,pendingPath,status_="Prism ready — 음원을 불러오세요.";
  QString uiTheme="dark";QString resolution="1920x1080",encoder="auto",codecName="h264",containerName="mp4",graphics="auto",graphicsStatus_="Renderer ready";int fps=30,quality=12,bitDepth=8;bool transparent=false;double clipStart=0,clipEnd=-1,progress_=0,demoTime=0;
  bool rendering=false,decodeActive=false,loadingProject=false;bool preserveProject=false;
+ QElapsedTimer previewClock;
+ prism::PreviewCadence previewCadence;prism::PreviewMediaClock previewMedia;
+ int previewFps_=60,previewFrames_=0;bool previewActive_=false;
+ qint64 previewWindow_=0,previewLastTick_=0;double measuredPreviewFps_=0,previewFrameMs_=0,previewRenderSum_=0;
+ void previewTick();void resetPreviewMeasurement();
  QTimer autosaveTimer;QStringList recent_;bool dirty_=false,recoveryPending_=false,autosaved_=false;
  QString recoveryPath()const;void markDirty();void autosave();void rememberProject(const QString&);void clearRecoveryFile();
  QJsonObject projectDocument()const;bool writeProject(const QString&,const QJsonObject&)const;bool readProject(const QString&,bool recovery);

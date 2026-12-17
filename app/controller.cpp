@@ -33,6 +33,7 @@
 #include <thread>
 #include <chrono>
 #include "frame_queue.hpp"
+// Qt defines signals as a macro; the portable Scene has a field named signals.
 #undef signals
 namespace {
 const QStringList styles={"bars","wave","dots","double","linear","waveform","orb","landscape","radar","particles"};
@@ -76,7 +77,7 @@ Controller::Controller(QObject* parent):QObject(parent){
  uiTheme=QSettings().value(QStringLiteral("uiTheme"),QStringLiteral("dark")).toString();if(uiTheme!="dark"&&uiTheme!="light"&&uiTheme!="pastel")uiTheme="dark";
  player.setAudioOutput(&speaker);speaker.setVolume(.8);
  connect(&player,&QMediaPlayer::positionChanged,this,[this]{emit mediaChanged();});
- connect(&player,&QMediaPlayer::playbackStateChanged,this,[this]{emit mediaChanged();});
+ connect(&player,&QMediaPlayer::playbackStateChanged,this,[this]{previewMedia.reset();emit mediaChanged();});
  connect(&player,&QMediaPlayer::errorOccurred,this,[this](QMediaPlayer::Error,const QString& msg){setStatus("재생 오류: "+msg);});
  decoder.setProcessChannelMode(QProcess::SeparateChannels);
  connect(&decoder,&QProcess::readyReadStandardOutput,this,[this]{decodeData+=decoder.readAllStandardOutput();if(decodeData.size()>700000000){decoder.kill();setStatus("음원 길이 제한 초과");}});
@@ -95,7 +96,9 @@ Controller::Controller(QObject* parent):QObject(parent){
  connect(this,&Controller::layersChanged,this,&Controller::markDirty);
  connect(this,&Controller::nodesChanged,this,&Controller::markDirty);
  autosaveTimer.setInterval(60000);connect(&autosaveTimer,&QTimer::timeout,this,&Controller::autosave);autosaveTimer.start();
- timer.setInterval(33);connect(&timer,&QTimer::timeout,this,[this]{if(!busy()&&(playing()||!loaded()))renderPreview();});timer.start();renderPreview(true);
+ previewFps_=QSettings().value("previewFps",60).toInt()==30?30:60;
+ previewClock.start();timer.setTimerType(Qt::PreciseTimer);timer.setSingleShot(true);
+ connect(&timer,&QTimer::timeout,this,&Controller::previewTick);renderPreview(true);timer.start(0);
 }
 Controller::~Controller(){autosaveTimer.stop();autosave();timer.stop();if(decoder.state()!=QProcess::NotRunning){decoder.kill();decoder.waitForFinished(3000);}abortBeat=true;if(beatWorker){beatWorker->wait();delete beatWorker;beatWorker=nullptr;}abortRender=true;if(worker){worker->wait();delete worker;worker=nullptr;}}
 QVariantMap Controller::beatInfo()const{return {{"ready",beatReady},{"bpm",beatAnalysis.bpm},{"confidence",beatAnalysis.confidence},{"onsets",int(beatAnalysis.onsets.size())},{"grid",int(beatAnalysis.grid.size())}};}
@@ -265,12 +268,41 @@ void Controller::setRoute(int i,int source,double strength){if(busy()||i<0||i>=8
 void Controller::resetRoutes(){if(busy())return;config.graph=prism::Settings{}.graph;emit routesChanged();emit nodesChanged();renderPreview(true);}
 void Controller::loadAudio(const QUrl& url){if(busy()||!url.isLocalFile())return;auto file=url.toLocalFile();if(!QFileInfo(file).isFile()){setStatus("음원 파일 없음");return;}player.stop();pendingPath=file;decodeData.clear();decodeActive=true;progress_=0;setStatus("FFmpeg 음원 디코딩 중…");decoder.start(ffmpeg(),{"-hide_banner","-loglevel","error","-i",file,"-map","0:a:0","-vn","-ac","1","-ar","48000","-f","f32le","pipe:1"});}
 void Controller::togglePlay(){if(!loaded()||busy())return;if(playing()){player.pause();}else{if(position()>=duration()-.05)seek(0);player.play();}emit mediaChanged();}
-void Controller::seek(double sec){if(!loaded()||busy()||!std::isfinite(sec))return;player.setPosition(qRound64(std::clamp(sec,0.,duration())*1000));previewEngine.reset();renderPreview(true);}
+void Controller::seek(double sec){if(!loaded()||busy()||!std::isfinite(sec))return;player.setPosition(qRound64(std::clamp(sec,0.,duration())*1000));previewMedia.reset();previewEngine.reset();renderPreview(true);}
 void Controller::setImage(const QString& type,const QUrl& url){if(busy()||!url.isLocalFile())return;QImage image=readImage(url.toLocalFile());if(image.isNull()){setStatus("이미지 파일을 읽을 수 없습니다.");return;}if(type=="background")background=image;else if(type=="art")artwork=image;else return;markDirty();renderPreview(true);}
 void Controller::clearImage(const QString& type){if(busy())return;if(type=="background")background={};else if(type=="art")artwork={};else return;markDirty();renderPreview(true);}
+void Controller::resetPreviewMeasurement(){
+ previewFrames_=0;previewRenderSum_=0;previewWindow_=previewClock.nsecsElapsed();
+ measuredPreviewFps_=0;previewFrameMs_=0;emit previewChanged();
+}
+void Controller::setPreviewFps(int rate){
+ if(rate!=30&&rate!=60)return;
+ if(rate==previewFps_)return;
+ previewFps_=rate;QSettings().setValue("previewFps",rate);
+ previewActive_=false;resetPreviewMeasurement();timer.start(0);
+}
+void Controller::previewTick(){
+ const auto now=previewClock.nsecsElapsed();
+ if(busy()||(loaded()&&!playing())){
+  if(previewActive_){previewActive_=false;previewMedia.reset();resetPreviewMeasurement();}
+  timer.start(100);return;
+ }
+ if(!previewActive_){
+  previewActive_=true;previewCadence.reset(now,previewFps_);
+  previewLastTick_=now;resetPreviewMeasurement();
+ }
+ if(!loaded())demoTime+=std::clamp(double(now-previewLastTick_)*1e-9,0.,.1);
+ previewLastTick_=now;
+ renderPreview();
+ const auto done=previewClock.nsecsElapsed();
+ ++previewFrames_;previewRenderSum_+=double(done-now)*1e-6;
+ const double elapsed=double(done-previewWindow_)*1e-9;
+ if(elapsed>=1.0){measuredPreviewFps_=previewFrames_/elapsed;previewFrameMs_=previewRenderSum_/previewFrames_;previewFrames_=0;previewRenderSum_=0;previewWindow_=done;emit previewChanged();}
+ timer.start(previewCadence.delayMs(done));
+}
 void Controller::renderPreview(bool force){
  const auto parts=resolution.split('x');const int ow=parts.value(0).toInt(),oh=parts.value(1).toInt();const bool cpuPreview=graphics=="cpu"||graphicsStatus_.startsWith("CPU")||graphicsStatus_.startsWith("GPU 미리보기 실패");const double ratio=std::min((cpuPreview?640.:960.)/std::max(1,ow),(cpuPreview?360.:540.)/std::max(1,oh));int w=std::max(2,int(ow*ratio)),h=std::max(2,int(oh*ratio));
- if(!loaded())demoTime+=1./30;double t=loaded()?position():demoTime;std::span<const float> pcm=loaded()?std::span<const float>(*samples):std::span<const float>{};
+ double t=loaded()?(playing()&&!force?previewMedia.position(position(),previewClock.nsecsElapsed(),duration()):position()):demoTime;std::span<const float> pcm=loaded()?std::span<const float>(*samples):std::span<const float>{};
  if(force&&loaded()&&!playing()){previewEngine.reset();int warmup=config.echoAmount>0?std::clamp(int(std::ceil(config.echoMs*.03f)),5,30):5;
  for(const auto& l:timeline.layers){auto preset=int(prism::Property::MotionPreset),echo=int(prism::Property::Echo);if(l.values[preset]>=0||!l.tracks[preset].empty()||l.values[echo]>0||!l.tracks[echo].empty())warmup=30;}
  for(int j=warmup;j>0;j--)previewEngine.frame(config,timeline,pcm,std::max(0.,t-j/30.),w,h);}

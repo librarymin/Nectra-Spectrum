@@ -1,7 +1,20 @@
-# Prism Spectrum Studio v0.21 — Project Recovery & Portable Build
+# Prism Spectrum Studio v0.22 — Smooth Preview & Performance
 
 v0.11의 C++20/Qt 6/D3D12, FFT Dynamics, 고급 출력, 레이어/타임라인을 유지하면서 디자인 편집을 확장했습니다. 이전 버전은 보존됩니다.
 
+
+## v0.22 — 미리보기 FPS 및 Windows 배포 안정화
+
+- 미리보기 상단에서 30/60 FPS를 선택합니다(기본 60). 영상 출력 FPS와 독립적이며 PC 환경설정에 저장됩니다.
+- 단조 시간 기반의 정밀 타이머를 사용해 목표 FPS를 유지하고, 프레임 생성이 늦으면 지나간 스케줄을 건너뜁니다. 밀린 프레임을 쌓아서 음악과 화면이 어긋나지 않도록 합니다.
+- 플레이어가 전달하는 재생 위치 변화 사이를 최대 120ms까지 보간합니다. 오디오 위치가 정체되면 보간을 제한하고 명시적 seek/재생 상태 전환 시 기준을 초기화합니다. 오디오가 없는 데모도 실제 시간에 따라 이동합니다.
+- 미리보기에서 실제 생성 FPS 및 평균 프레임 생성 시간(ms)을 1초 단위로 표시합니다. GPU 쿼리 시간이나 화면 주사율과는 다른 값입니다. 느린 PC나 무거운 효과에서는 목표 60FPS를 달성하지 못할 수 있습니다.
+- 기존 오프라인 영상 해상도, FPS 및 품질, HLSL 셰이더, DirectX 12, FFmpeg NVENC 파이프라인은 변경하지 않았습니다. 프로젝트 JSON v8을 유지합니다.
+- MSVC 헤더, Qt signals 매크로 및 QML 타임라인 속성 충돌 수정 사항을 유지합니다. Windows 포터블 패키지에 낡은 D3DCompiler_47.dll을 동봉하지 않아 Windows 10/11의 시스템 컴파일러를 사용하도록 했습니다. 시스템 파일 자체는 수정하지 않습니다.
+- Windows GUI 스모크 테스트에 미리보기 목표 전환 및 실측값 생성 검사를 추가했습니다. 실제 PC에서 60FPS 지속 가능 여부와 D3D12 GPU 출력은 배포 후 테스트해야 합니다.
+
+### GitHub 업데이트
+기존 main 브랜치에 변경 파일을 덮어쓰고 커밋하면 Windows portable build가 실행됩니다. Artifacts의 v0.22 Windows-x64 ZIP을 다운로드해 전체 압축을 해제한 다음 PrismSpectrum.exe를 실행하세요. 이전 버전 폴더에 DLL을 부분적으로 덮어쓰지 말고 새 폴더에 풉니다.
 
 ## v0.21 신규 기능 — 세션 관리 및 배포
 

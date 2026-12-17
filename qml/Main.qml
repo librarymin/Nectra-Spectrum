@@ -12,7 +12,7 @@ ApplicationWindow {
     height: 950
     minimumWidth: 1160
     minimumHeight: 780
-    title: "Prism Spectrum Studio v0.21" + (studio.projectDirty ? " *" : "")
+    title: "Prism Spectrum Studio v0.22" + (studio.projectDirty ? " *" : "")
     readonly property var theme: studio.settings.uiTheme === "pastel" ? ({
         canvas:"#eaf1fc",panel:"#ffffff",toolbar:"#f7fbff",raised:"#e7effb",border:"#d0ddef",text:"#253956",muted:"#596d8a",accent:"#337fc1",highlight:"#9cd0f7",highlightText:"#173650",graph:"#f1f6ff",grid:"#d8e4f5",selection:"#d5e6fb",clip:"#588fcb",node:"#e0ebfa",key:"#a05d26"
     }) : studio.settings.uiTheme === "light" ? ({
@@ -180,7 +180,7 @@ ApplicationWindow {
             ColumnLayout {
                 spacing: 0
                 Label { text: "Prism Spectrum Studio"; font.pixelSize: 17; font.bold: true }
-                SubLabel { text: "WORKSPACE · v0.21" }
+                SubLabel { text: "WORKSPACE · v0.22" }
             }
             Item { Layout.fillWidth: true }
             ComboBox { Layout.preferredWidth: 110; model:["Dark","Light","Pastel Sky"]; currentIndex:Math.max(0,["dark","light","pastel"].indexOf(studio.settings.uiTheme)); enabled:!studio.busy; onActivated:studio.setValue("uiTheme",["dark","light","pastel"][currentIndex]) }
@@ -219,7 +219,23 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 Label { text: "미리보기"; font.pixelSize: 16; font.bold: true; Layout.fillWidth: true }
                 Label { text: studio.beatInfo.ready && studio.beatInfo.bpm>0 ? "BPM ≈ "+Math.round(studio.beatInfo.bpm)+" (분석)" : studio.bpm > 0 ? "BPM ≈ " + Math.round(studio.bpm)+" (실시간)" : "BPM —"; color: root.accent; font.pixelSize: 12 }
-                SubLabel { text: studio.settings.resolution + "  ·  " + studio.settings.fps + " FPS" }
+                ComboBox {
+                    Layout.preferredWidth: 88
+                    model: ["30 FPS", "60 FPS"]
+                    currentIndex: studio.previewFps === 60 ? 1 : 0
+                    enabled: !studio.busy
+                    onActivated: studio.setPreviewFps(currentIndex === 1 ? 60 : 30)
+                    ToolTip.visible: hovered; ToolTip.text: "미리보기 목표 FPS (영상 출력 FPS와 별개)"
+                }
+                SubLabel {
+                    text: studio.busy || (studio.loaded && !studio.playing) ? "미리보기 정지" :
+                        studio.measuredPreviewFps > 0 ? studio.measuredPreviewFps.toFixed(1) + " FPS · " + studio.previewFrameMs.toFixed(1) + " ms" : "FPS 측정 중"
+                    color: studio.measuredPreviewFps >= studio.previewFps * 0.9 ? root.accent : root.muted
+                    ToolTip.visible: previewStatsHover.hovered
+                    ToolTip.text: "실제 생성된 미리보기 프레임 및 평균 처리 시간. 모니터 표시 FPS와 다를 수 있습니다."
+                    HoverHandler { id: previewStatsHover }
+                }
+                SubLabel { text: studio.settings.resolution + " · 출력 " + studio.settings.fps + " FPS" }
             }
             Rectangle {
                 Layout.fillWidth: true

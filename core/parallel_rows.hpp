@@ -2,8 +2,8 @@
 #include <algorithm>
 #include <atomic>
 #include <thread>
-#include <vector>
 #include <system_error>
+#include <vector>
 namespace prism {
 // All jobs write disjoint row ranges. Keep draw order within each range.
 // Small surfaces run serially; bounded workers avoid unbounded oversubscription.
