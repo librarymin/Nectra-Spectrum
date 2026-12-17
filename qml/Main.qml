@@ -3,7 +3,7 @@ import QtQml.Models
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Dialogs
-import Prism.Native 1.0
+import Nectra.Spectrum 1.0
 
 ApplicationWindow {
     id: root
@@ -12,7 +12,7 @@ ApplicationWindow {
     height: 950
     minimumWidth: 1160
     minimumHeight: 780
-    title: "Prism Spectrum Studio v0.22.1" + (studio.projectDirty ? " *" : "")
+    title: "Nectra Spectrum v0.22.2" + (studio.projectDirty ? " *" : "")
     readonly property var theme: studio.settings.uiTheme === "pastel" ? ({
         canvas:"#eaf1fc",panel:"#ffffff",toolbar:"#f7fbff",raised:"#e7effb",border:"#d0ddef",text:"#253956",muted:"#596d8a",accent:"#337fc1",highlight:"#9cd0f7",highlightText:"#173650",graph:"#f1f6ff",grid:"#d8e4f5",selection:"#d5e6fb",clip:"#588fcb",node:"#e0ebfa",key:"#a05d26"
     }) : studio.settings.uiTheme === "light" ? ({
@@ -100,11 +100,11 @@ ApplicationWindow {
         TextField { Layout.fillWidth: true; text: studio.settings[colorField.settingKey]; enabled: !studio.busy; onEditingFinished: studio.setValue(colorField.settingKey,text) }
     }
     ColorDialog { id: picker; property string key: "color1"; title: "색상 선택"; onAccepted: studio.setValue(key,selectedColor.toString()) }
-    FileDialog { id: presetOpen; title: "디자인 프리셋 불러오기"; nameFilters: ["Prism design (*.prismdesign.json *.json)"]; onAccepted: studio.loadDesignPreset(selectedFile) }
-    FileDialog { id: presetSave; title: "디자인 프리셋 저장"; fileMode: FileDialog.SaveFile; defaultSuffix: "json"; nameFilters: ["Prism design (*.prismdesign.json *.json)"]; onAccepted: studio.saveDesignPreset(selectedFile) }
+    FileDialog { id: presetOpen; title: "디자인 프리셋 불러오기"; nameFilters: ["Spectrum design (*.prismdesign.json *.json)"]; onAccepted: studio.loadDesignPreset(selectedFile) }
+    FileDialog { id: presetSave; title: "디자인 프리셋 저장"; fileMode: FileDialog.SaveFile; defaultSuffix: "json"; nameFilters: ["Spectrum design (*.prismdesign.json *.json)"]; onAccepted: studio.saveDesignPreset(selectedFile) }
     FileDialog { id: fileOpen; title: "음원 열기"; nameFilters: ["Audio files (*.mp3 *.wav *.flac *.m4a *.aac *.ogg *.opus *.aiff)", "All files (*)"]; onAccepted: studio.loadAudio(selectedFile) }
-    FileDialog { id: projectOpen; title: "Prism 프로젝트 불러오기"; nameFilters: ["Prism project (*.json)", "All files (*)"]; onAccepted: root.requestProject(selectedFile, -1, false) }
-    FileDialog { id: projectSave; title: "프로젝트 저장"; fileMode: FileDialog.SaveFile; defaultSuffix: "json"; nameFilters: ["Prism project (*.prism.json *.json)"]; onAccepted: studio.saveProject(selectedFile) }
+    FileDialog { id: projectOpen; title: "Spectrum 프로젝트 불러오기"; nameFilters: ["Spectrum project (*.json)", "All files (*)"]; onAccepted: root.requestProject(selectedFile, -1, false) }
+    FileDialog { id: projectSave; title: "프로젝트 저장"; fileMode: FileDialog.SaveFile; defaultSuffix: "json"; nameFilters: ["Spectrum project (*.prism.json *.json)"]; onAccepted: studio.saveProject(selectedFile) }
     FileDialog { id: videoSave; title: "영상 저장"; fileMode: FileDialog.SaveFile; defaultSuffix: studio.settings.codec === "prores" ? "mov" : studio.settings.container; nameFilters: studio.settings.codec === "prores" ? ["QuickTime ProRes (*.mov)"] : studio.settings.container === "mkv" ? ["Matroska video (*.mkv)"] : ["MP4 video (*.mp4)"]; onAccepted: studio.exportVideo(selectedFile) }
     FolderDialog { id: sequenceFolder; title: "PNG 시퀀스 상위 폴더 선택"; onAccepted: studio.exportVideo(selectedFolder) }
     FileDialog { id: bgOpen; title: "배경 이미지"; nameFilters: ["Images (*.png *.jpg *.jpeg *.webp *.bmp)"]; onAccepted: studio.setImage("background", selectedFile) }
@@ -234,8 +234,8 @@ ApplicationWindow {
             Label { text: "◈"; color: root.accent; font.pixelSize: 27; Layout.leftMargin: 18 }
             ColumnLayout {
                 spacing: 0
-                Label { text: "Prism Spectrum Studio"; font.pixelSize: 17; font.bold: true }
-                SubLabel { text: "WORKSPACE · v0.22.1" }
+                Label { text: "Nectra Spectrum"; font.pixelSize: 17; font.bold: true }
+                SubLabel { text: "WORKSPACE · v0.22.2" }
             }
             Item { Layout.fillWidth: true }
             ComboBox { Layout.preferredWidth: 110; model:["Dark","Light","Pastel Sky"]; currentIndex:Math.max(0,["dark","light","pastel"].indexOf(studio.settings.uiTheme)); enabled:!studio.busy; onActivated:studio.setValue("uiTheme",["dark","light","pastel"][currentIndex]) }
@@ -297,7 +297,7 @@ ApplicationWindow {
                 Layout.fillHeight: true
                 Layout.minimumHeight: 100
                 color: "#080b12"; radius: 10; border.color: root.theme.border
-                PrismPreview { anchors.fill: parent; anchors.margins: 4; controller: studio }
+                SpectrumPreview { anchors.fill: parent; anchors.margins: 4; controller: studio }
             }
             Rectangle {
                 Layout.fillWidth: true

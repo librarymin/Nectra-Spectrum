@@ -126,7 +126,7 @@ private:
  QMediaPlayer player;QAudioOutput speaker;QProcess decoder;QTimer timer;
  prism::BeatAnalysis beatAnalysis;bool beatReady=false,beatAnalyzing=false;QThread* beatWorker=nullptr;std::atomic_bool abortBeat{false};
  QThread* worker=nullptr;std::atomic_bool abortRender{false};std::shared_ptr<const std::vector<float>> samples;
- QByteArray decodeData;QString audioPath,audioName_,pendingPath,status_="Prism ready — 음원을 불러오세요.";
+ QByteArray decodeData;QString audioPath,audioName_,pendingPath,status_="Nectra Spectrum ready — 음원을 불러오세요.";
  QString uiTheme="dark";QString resolution="1920x1080",encoder="auto",codecName="h264",containerName="mp4",graphics="auto",graphicsStatus_="Renderer ready";int fps=30,quality=12,bitDepth=8;bool transparent=false;double clipStart=0,clipEnd=-1,progress_=0,demoTime=0;
  bool rendering=false,decodeActive=false,loadingProject=false;bool preserveProject=false;
  QElapsedTimer previewClock;

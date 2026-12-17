@@ -1,7 +1,7 @@
 @echo off
 cd /d "%~dp0"
 if not exist build\Release\prism-gpu-test.exe (
- echo Build the project with Build-Prism.cmd first.
+ echo Build the project with Build-Spectrum.cmd first.
  exit /b 1
 )
 echo Testing D3D12 software WARP device...

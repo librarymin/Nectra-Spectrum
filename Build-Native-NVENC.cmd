@@ -21,8 +21,8 @@ cmake -S . -B build-native -G "Visual Studio 17 2022" -A x64 -DPRISM_ENABLE_NATI
 cmake --build build-native --config Release || exit /b 1
 ctest --test-dir build-native -C Release --output-on-failure || exit /b 1
 if "%GUI%"=="ON" (
- "%~2\bin\windeployqt.exe" --release --qmldir "%CD%\qml" "%CD%\build-native\Release\PrismSpectrum.exe" || exit /b 1
- echo Launch build-native\Release\PrismSpectrum.exe
+ "%~2\bin\windeployqt.exe" --release --qmldir "%CD%\qml" "%CD%\build-native\Release\NectraSpectrum.exe" || exit /b 1
+ echo Launch build-native\Release\NectraSpectrum.exe
 )
 echo Native SDK build complete. Run Test-Native-NVENC.cmd before using Native mode.
 endlocal

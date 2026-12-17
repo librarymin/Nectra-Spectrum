@@ -4,7 +4,7 @@
 
 A Windows desktop studio for turning music into customizable, audio-reactive visuals and high-quality videos. Nectra Spectrum combines a C++20 audio analysis engine with DirectX 12 graphics, a Qt Quick editor, and an offline FFmpeg export pipeline.
 
-**v0.22.1 · Public Preview · Windows x64**
+**v0.22.2 · Public Preview · Windows x64**
 
 [Download the latest release](https://github.com/librarymin/Nectra-Spectrum/releases) · [Features](#features) · [Getting started](#getting-started) · [Build from source](#build-from-source) · [Roadmap](#roadmap)
 
@@ -83,10 +83,10 @@ The current renderer uses RGBA8 internally. Higher-bit-depth codec output is int
 
 1. Download the Windows x64 portable ZIP from [Releases](https://github.com/librarymin/Nectra-Spectrum/releases).
 2. Extract the **entire** archive into a new folder. Keep the bundled Qt DLLs, plugins and QML folders together.
-3. Run `PrismSpectrum.exe`.
-4. If FFmpeg is not installed, run the included `Install-FFmpeg.bat` when available, or obtain FFmpeg from [ffmpeg.org](https://ffmpeg.org/download.html). Place `ffmpeg.exe` next to the application or add it to PATH. Alternatively, set `PRISM_FFMPEG` to its full executable path.
+3. Run `NectraSpectrum.exe`.
+4. If FFmpeg is not installed, run the included `Install-FFmpeg.bat` when available, or obtain FFmpeg from [ffmpeg.org](https://ffmpeg.org/download.html). Place `ffmpeg.exe` next to the application or add it to PATH. Alternatively, set `NECTRA_SPECTRUM_FFMPEG` to its full executable path.
 
-**Note:** The current preview retains the legacy Prism Spectrum Studio executable and application name. The product is officially named **Nectra Spectrum**; remaining branding will be updated in a later release. The current editor primarily uses Korean UI labels.
+**Note:** v0.22.2 completes the public-facing Nectra Spectrum branding. Earlier project files, presets, recovery data and user settings remain compatible. The current editor primarily uses Korean UI labels.
 
 ### Basic workflow
 
@@ -131,7 +131,7 @@ Install Visual Studio 2022 with Desktop development with C++, CMake 3.21 or newe
 ```powershell
 git clone https://github.com/librarymin/Nectra-Spectrum.git
 cd Nectra-Spectrum
-.\Build-Prism.bat "C:\Qt\6.8.3\msvc2022_64"
+.\Build-Spectrum.bat "C:\Qt\6.8.3\msvc2022_64"
 ```
 
 Adjust the Qt path to match your installation. The build script compiles the release, runs tests, deploys Qt and creates a portable ZIP in `dist/`. Use the executable inside the extracted portable folder.
@@ -172,11 +172,11 @@ examples/   Example project and beat marker data
 | Timeline, project management and recovery | Implemented |
 | Native direct-to-NVENC encoder | Experimental; disabled in standard builds |
 
-The v0.22.1 core regression suite passed 18/18 tests in a Linux CPU test environment. The Windows build workflow includes CTest and a packaged GUI smoke test. Real-world preview and export performance depend on hardware, visual complexity, output resolution and encoder settings.
+The portable core regression suite includes 18 tests. v0.22.2 is a branding-only update, with no changes to the rendering or audio algorithms. The Windows build workflow includes CTest and a packaged GUI smoke test. Real-world preview and export performance depend on hardware, visual complexity, output resolution and encoder settings.
 
 ### Roadmap
 
-- **v0.22.2:** Complete Nectra Spectrum branding across the executable, UI and distribution.
+- **v0.22.2 (completed):** Nectra Spectrum branding across the executable, UI and distribution.
 - **v0.23 and beyond:** Improve 4K/60 FPS rendering throughput, GPU/CPU synchronization and readback overhead.
 - Refine spectrum motion, bloom, gradients and overall visual quality.
 - Expand design customization, editing workflow and preset examples.
@@ -188,13 +188,9 @@ These are development goals, not guaranteed release commitments. AI stem separat
 
 For bugs or feature requests, use [GitHub Issues](https://github.com/librarymin/Nectra-Spectrum/issues). Include the application version, Windows version, GPU, relevant export settings, and any error message or log.
 
-## License
+## Licensing and dependencies
 
-Nectra Spectrum is licensed under the MIT License.
-See [LICENSE](LICENSE) for details.
-
-Third-party libraries and tools, including Qt and FFmpeg,
-are subject to their respective licenses.
+See the [repository license](https://github.com/librarymin/Nectra-Spectrum/blob/main/LICENSE) for project licensing. See [PORTABLE-README.txt](PORTABLE-README.txt) for Qt deployment and external FFmpeg notes. Third-party libraries and tools retain their respective licenses.
 
 ## Author
 

@@ -4,7 +4,7 @@ setlocal
 set "EXE=build\Release\prism-render-bench.exe"
 if not exist "%EXE%" set "EXE=build-gpu\Release\prism-render-bench.exe"
 if not exist "%EXE%" (
- echo Build with Build-GPU-Test.cmd or Build-Prism.cmd first.
+ echo Build with Build-GPU-Test.cmd or Build-Spectrum.cmd first.
  exit /b 1
 )
 echo Measuring 1280x720 then 1920x1080 and 3840x2160 with actual hardware...

@@ -7,7 +7,7 @@ if not errorlevel 1 (
 )
 where winget >nul 2>nul
 if errorlevel 1 (
- echo Windows Package Manager is unavailable. Get FFmpeg from https://ffmpeg.org/download.html and put ffmpeg.exe next to PrismSpectrum.exe or on PATH.
+ echo Windows Package Manager is unavailable. Get FFmpeg from https://ffmpeg.org/download.html and put ffmpeg.exe next to NectraSpectrum.exe or on PATH.
  pause
  exit /b 1
 )

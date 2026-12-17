@@ -1,6 +1,6 @@
-Prism Spectrum Studio v0.22.1 — Windows x64 portable
+Nectra Spectrum v0.22.2 — Windows x64 portable
 ===================================================
-Extract the ENTIRE ZIP before starting PrismSpectrum.exe or Run-Prism.bat.
+Extract the ENTIRE ZIP before starting NectraSpectrum.exe or Run-Spectrum.bat.
 Keep the Qt DLLs, platform plugins and QML folders alongside the executable.
 Windows 10/11 x64. Install the Visual C++ 2015-2022 x64 Redistributable
 from Microsoft if the system reports a missing VC runtime.
@@ -8,7 +8,8 @@ from Microsoft if the system reports a missing VC runtime.
 Audio decoding and export require an external FFmpeg installation.
 Run Install-FFmpeg.bat to optionally install it using winget, or get it
 from https://ffmpeg.org/download.html and put ffmpeg.exe in this folder.
-Alternatively set PRISM_FFMPEG to the full path of ffmpeg.exe.
+Alternatively set NECTRA_SPECTRUM_FFMPEG to the full path of ffmpeg.exe.
+The legacy PRISM_FFMPEG variable remains supported.
 FFmpeg is not included in the archive. Native NVIDIA SDK encoding is not
 enabled in the standard build; FFmpeg NVENC requires suitable FFmpeg,
 driver and GPU. GPU rendering can fall back to CPU.

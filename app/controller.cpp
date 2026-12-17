@@ -46,7 +46,7 @@ const QStringList designKeys={"style","count","radius","barLength","glow","dim",
 const QStringList codecs={"h264","hevc","av1","prores","png"};
 const QStringList containers={"mp4","mkv"};
 const QStringList graphicsOptions={"auto","cpu","d3d12"};
-QString ffmpeg(){auto x=qEnvironmentVariable("PRISM_FFMPEG");if(!x.isEmpty())return x;
+QString ffmpeg(){auto x=qEnvironmentVariable("NECTRA_SPECTRUM_FFMPEG");if(x.isEmpty())x=qEnvironmentVariable("PRISM_FFMPEG");if(!x.isEmpty())return x;
 #ifdef Q_OS_WIN
  auto local=QDir(QCoreApplication::applicationDirPath()).filePath("ffmpeg.exe");if(QFileInfo(local).isFile())return local;
 #endif
@@ -329,7 +329,7 @@ void Controller::recoverProject(){if(!busy()&&recoveryPending_)readProject(recov
 void Controller::loadRecent(int index){if(index>=0&&index<recent_.size())loadProject(QUrl::fromLocalFile(recent_[index]));}
 void Controller::saveProject(const QUrl& url){if(busy()||!url.isLocalFile())return;auto path=url.toLocalFile();if(QFileInfo(path).absoluteFilePath()==QFileInfo(recoveryPath()).absoluteFilePath()){setStatus("자동 저장 파일은 직접 덮어쓸 수 없습니다.");return;}if(!writeProject(path,projectDocument())){setStatus("프로젝트 저장 실패");return;}dirty_=false;if(!recoveryPending_)clearRecoveryFile();rememberProject(path);setStatus("프로젝트 저장 완료 (음원 별도)");}
 void Controller::loadProject(const QUrl& url){if(!busy()&&url.isLocalFile())readProject(url.toLocalFile(),false);}
-bool Controller::readProject(const QString& path,bool recovery){QFile file(path);if(!file.open(QIODevice::ReadOnly)||file.size()>65*1024*1024){setStatus("프로젝트를 열 수 없습니다.");return false;}QJsonParseError error;auto root=QJsonDocument::fromJson(file.readAll(),&error).object();file.close();if(error.error!=QJsonParseError::NoError||root.value("schema").toString()!="prism-spectrum"||(root.value("version").toInt()!=2&&root.value("version").toInt()!=3&&root.value("version").toInt()!=4&&root.value("version").toInt()!=5&&root.value("version").toInt()!=6&&root.value("version").toInt()!=7&&root.value("version").toInt()!=8)||!root.value("settings").isObject()||!root.value("graph").isObject()){setStatus("Prism JSON 형식 오류");return false;}
+bool Controller::readProject(const QString& path,bool recovery){QFile file(path);if(!file.open(QIODevice::ReadOnly)||file.size()>65*1024*1024){setStatus("프로젝트를 열 수 없습니다.");return false;}QJsonParseError error;auto root=QJsonDocument::fromJson(file.readAll(),&error).object();file.close();if(error.error!=QJsonParseError::NoError||root.value("schema").toString()!="prism-spectrum"||(root.value("version").toInt()!=2&&root.value("version").toInt()!=3&&root.value("version").toInt()!=4&&root.value("version").toInt()!=5&&root.value("version").toInt()!=6&&root.value("version").toInt()!=7&&root.value("version").toInt()!=8)||!root.value("settings").isObject()||!root.value("graph").isObject()){setStatus("Spectrum JSON 형식 오류");return false;}
  // Batch update without rendering each control.
  auto s=root.value("settings").toObject().toVariantMap();auto previous=player.playbackState();player.pause();loadingProject=true;
  auto recoverySource=recovery?root.value("recoveryAudioPath").toString():QString();
@@ -352,7 +352,7 @@ void Controller::exportVideo(const QUrl& url){
  QString dest=url.toLocalFile(),ext=toQString(extension(selectedContainer));
  if(sequence){
   if(!QFileInfo(dest).isDir()){setStatus("PNG 시퀀스의 상위 폴더를 선택하세요.");return;}
-  dest=QDir(dest).filePath("Prism-Sequence-"+QDateTime::currentDateTime().toString("yyyyMMdd-hhmmss-zzz"));
+  dest=QDir(dest).filePath("Nectra-Spectrum-Sequence-"+QDateTime::currentDateTime().toString("yyyyMMdd-hhmmss-zzz"));
  }else if(!dest.endsWith(ext,Qt::CaseInsensitive)){if(dest.endsWith(".mp4",Qt::CaseInsensitive)||dest.endsWith(".mkv",Qt::CaseInsensitive)||dest.endsWith(".mov",Qt::CaseInsensitive)){setStatus("선택한 컨테이너와 파일 확장자가 다릅니다.");return;}dest+=ext;}
  if(QFileInfo::exists(dest)){setStatus("이미 파일 또는 폴더가 있습니다. 다른 이름으로 저장해 주세요.");return;}
  const double start=std::clamp(clipStart,0.,duration()),end=clipEnd<0?duration():std::clamp(clipEnd,0.,duration());if(end-start<.1){setStatus("출력 구간은 0.1초 이상이어야 합니다.");return;}

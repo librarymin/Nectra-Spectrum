@@ -1,2 +1,4 @@
 @echo off
-call "%~dp0Run-Prism.cmd" %*
+rem Legacy compatibility entry point. Use Run-Spectrum.bat instead.
+call "%~dp0Run-Spectrum.bat" %*
+exit /b %ERRORLEVEL%
