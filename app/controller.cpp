@@ -33,6 +33,7 @@
 #include <thread>
 #include <chrono>
 #include "frame_queue.hpp"
+#undef signals
 namespace {
 const QStringList styles={"bars","wave","dots","double","linear","waveform","orb","landscape","radar","particles"};
 const QStringList sourceNames={"sub","bass","mid","treble","full","beat"};
