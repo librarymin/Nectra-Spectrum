@@ -243,6 +243,14 @@ void Controller::applyMotionPreset(int index){
  previewEngine.reset();emit settingsChanged();if(!playing())renderPreview(true);
  setStatus("모션 프리셋 적용 완료");
 }
+QVariantList Controller::designPresetList()const{
+ QVariantList out;
+ for(int i=0;i<int(prism::designPresets.size());++i){
+  const auto name=prism::designPresets[size_t(i)];prism::Settings preset;prism::applyDesignPreset(preset,i);
+  out.push_back(QVariantMap{{"name",QString::fromUtf8(name.data(),qsizetype(name.size()))},{"thumbnail",QString("qrc:/qml/presets/%1.png").arg(i)},{"primary",colorString(preset.primary)},{"middle",colorString(preset.middle)},{"accent",colorString(preset.accent)},{"background",colorString(preset.background)}});
+ }
+ return out;
+}
 void Controller::applyDesignPreset(int index){
  if(busy()||!prism::applyDesignPreset(config,index))return;
  emit settingsChanged();if(!playing())renderPreview(true);setStatus("디자인 프리셋 적용");

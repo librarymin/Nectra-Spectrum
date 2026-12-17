@@ -31,6 +31,7 @@ class Controller final: public QObject {
  Q_PROPERTY(int previewFps READ previewFps NOTIFY previewChanged)
  Q_PROPERTY(double measuredPreviewFps READ measuredPreviewFps NOTIFY previewChanged)
  Q_PROPERTY(double previewFrameMs READ previewFrameMs NOTIFY previewChanged)
+ Q_PROPERTY(QVariantList designPresetList READ designPresetList CONSTANT)
  Q_PROPERTY(QVariantMap settings READ settings NOTIFY settingsChanged)
  Q_PROPERTY(QVariantList routes READ routes NOTIFY routesChanged)
  Q_PROPERTY(QVariantList layers READ layers NOTIFY layersChanged)
@@ -77,6 +78,7 @@ public:
  Q_INVOKABLE QVariantList waveform(double start,double end,int columns)const;
  Q_INVOKABLE void analyzeBeatSync();
  Q_INVOKABLE bool generateBeatSync(int layer,int source,int profile,int every,double strength,double start,double end);
+ QVariantList designPresetList()const;
  Q_INVOKABLE void applyDesignPreset(int);
  Q_INVOKABLE void applyMotionPreset(int);
  Q_INVOKABLE void saveDesignPreset(const QUrl&);

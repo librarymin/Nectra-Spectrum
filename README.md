@@ -1,7 +1,14 @@
-# Prism Spectrum Studio v0.22 — Smooth Preview & Performance
+# Prism Spectrum Studio v0.22.1 — Color Preset Gallery
 
 v0.11의 C++20/Qt 6/D3D12, FFT Dynamics, 고급 출력, 레이어/타임라인을 유지하면서 디자인 편집을 확장했습니다. 이전 버전은 보존됩니다.
 
+
+## v0.22.1 — 색상 프리셋 갤러리
+
+- 기존 6종 색상 디자인을 유지하고 12종을 추가했습니다: Glacier, Sakura, Deep Ocean, Jade, Champagne, Crimson, Neon Circuit, Moonlight, Electric Lime, Rose Gold, Daybreak, Lavender Mist.
+- 디자인 프리셋 목록과 갤러리에서 총 18종을 선택할 수 있습니다. 갤러리의 썸네일은 Prism CPU 레퍼런스 엔진으로 렌더링한 원형 스펙트럼 예시이며 실제 프로젝트의 음원, 배경, 설정에 따라 결과가 달라집니다.
+- 미리보기 30/60 FPS, 프로젝트 형식, DirectX 12 및 FFmpeg 출력 파이프라인은 그대로 유지합니다.
+- Windows Actions의 아티팩트 경로를 버전에 독립적인 패턴으로 변경했습니다. 기존 저장소에서 `.github/workflows/windows-build.yml`도 함께 업데이트하세요.
 
 ## v0.22 — 미리보기 FPS 및 Windows 배포 안정화
 
@@ -14,7 +21,7 @@ v0.11의 C++20/Qt 6/D3D12, FFT Dynamics, 고급 출력, 레이어/타임라인�
 - Windows GUI 스모크 테스트에 미리보기 목표 전환 및 실측값 생성 검사를 추가했습니다. 실제 PC에서 60FPS 지속 가능 여부와 D3D12 GPU 출력은 배포 후 테스트해야 합니다.
 
 ### GitHub 업데이트
-기존 main 브랜치에 변경 파일을 덮어쓰고 커밋하면 Windows portable build가 실행됩니다. Artifacts의 v0.22 Windows-x64 ZIP을 다운로드해 전체 압축을 해제한 다음 PrismSpectrum.exe를 실행하세요. 이전 버전 폴더에 DLL을 부분적으로 덮어쓰지 말고 새 폴더에 풉니다.
+기존 main 브랜치에 변경 파일을 덮어쓰고 커밋하면 Windows portable build가 실행됩니다. Artifacts의 Nectra-Spectrum-Windows-x64 ZIP을 다운로드해 전체 압축을 해제한 다음 PrismSpectrum.exe를 실행하세요. 이전 버전 폴더에 DLL을 부분적으로 덮어쓰지 말고 새 폴더에 풉니다.
 
 ## v0.21 신규 기능 — 세션 관리 및 배포
 

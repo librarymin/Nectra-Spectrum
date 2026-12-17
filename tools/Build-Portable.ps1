@@ -64,7 +64,11 @@ foreach ($log in @($smokeOut, $smokeErr)) {
 if (-not $finished) { throw 'Portable smoke test timed out' }
 if ($process.ExitCode -ne 0) { throw "Portable project/GUI smoke test failed (exit $($process.ExitCode))" }
 Remove-Item $smokeOut, $smokeErr -ErrorAction SilentlyContinue
-$artifact = Join-Path $root "dist\Prism-Spectrum-Studio-v0.22-win64-$stamp.zip"
+$versionLine = Select-String -LiteralPath (Join-Path $root 'CMakeLists.txt') -Pattern '^project\(PrismSpectrumStudio VERSION ([0-9]+\.[0-9]+\.[0-9]+) '
+if (-not $versionLine) { throw 'Project version not found.' }
+$version = $versionLine.Matches[0].Groups[1].Value
+if ($version.EndsWith('.0')) { $version = $version.Substring(0,$version.Length-2) }
+$artifact = Join-Path $root "dist\Prism-Spectrum-Studio-v$version-win64-$stamp.zip"
 Compress-Archive -Path (Join-Path $dist '*') -DestinationPath $artifact
 Write-Host "Portable executable: $exe"
 Write-Host "Portable ZIP: $artifact"

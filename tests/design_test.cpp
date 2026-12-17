@@ -16,7 +16,7 @@ int main(){try{
  p.colorMode=1;req(near(designColor(p,0,0,0).g,designColor(p,2*std::numbers::pi_v<float>,0,0).g),"Angular seam");
  req(barThickness(5,10,250,80)<=2.001f&&barThickness(5,10,100,0)==5,"Thickness and spacing");
  auto original=p.sensitivity;req(applyDesignPreset(p,1)&&p.background.r>.8&&p.sensitivity==original,"Pastel palette preserves audio settings");
- req(!applyDesignPreset(p,-1)&&!applyDesignPreset(p,6),"Invalid preset");
+ req(!applyDesignPreset(p,-1)&&!applyDesignPreset(p,int(designPresets.size())),"Invalid preset");
  Engine e;Settings basic;basic.barCap=1;basic.barDirection=1;basic.graph[1].source=Source::None;auto scene=e.frame(basic,{},1,640,360,true);
  size_t flat=0;for(auto& v:scene.objects)if(v.kind==Kind::FlatLine){flat++;auto r=[&](Vec u){return std::hypot(u.x-scene.center.x,u.y-scene.center.y);};req(r(v.from)<=r(v.to)+.001f,"Inward direction");}
  req(flat==size_t(basic.count),"Bar count and flat caps");
@@ -27,6 +27,6 @@ int main(){try{
  auto layer=gpu::referenceLayer(test);req(layer.rgba[(12*32+15)*4+3]==255&&layer.rgba[(12*32+8)*4+3]==0,"CPU alpha raster");
  auto rgb=rasterize(test);req(rgb[(12*32+15)*3]>240&&rgb[(12*32+8)*3]<10,"CPU RGB flat raster");
  Settings bg;bg.backgroundMode=2;auto s1=e.frame(bg,{},1,640,360,true),s2=e.frame(bg,{},2,640,360,true);req(s1.backgroundCenter.x!=s2.backgroundCenter.x,"Animated gradient motion");
- for(int j=0;j<6;j++){Settings preset;req(applyDesignPreset(preset,j),"Built-in preset");e.reset();auto sc=e.frame(preset,{},1,320,180,true);auto pixels=rasterize(sc);req(!pixels.empty()&&!sc.objects.empty(),"Preset renders");}
+ for(int j=0;j<int(designPresets.size());j++){Settings preset;preset.sensitivity=137;preset.style=Style::Wave;preset.title="Keep title";req(applyDesignPreset(preset,j),"Built-in preset");req(preset.sensitivity==137&&preset.style==Style::Wave&&preset.title=="Keep title","Preset only affects design");preset.style=Style::Bars;e.reset();auto sc=e.frame(preset,{},1,320,180,true);auto pixels=rasterize(sc);req(!pixels.empty()&&!sc.objects.empty(),"Preset renders");}
  std::cout<<"PASS: gradients, palettes, width/gap, flat caps CPU coverage, layer transform and animated background\n";
  }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}

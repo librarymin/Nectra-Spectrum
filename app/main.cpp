@@ -13,7 +13,7 @@
 int main(int argc,char**argv){
  bool smoke=false;for(int i=1;i<argc;++i)if(std::strcmp(argv[i],"--smoke-test")==0)smoke=true;
  if(smoke){qputenv("QT_QPA_PLATFORM","offscreen");qputenv("QT_QUICK_BACKEND","software");QStandardPaths::setTestModeEnabled(true);}
- QGuiApplication app(argc,argv);app.setApplicationName("Prism Spectrum Studio");app.setOrganizationName("Prism");app.setApplicationVersion("0.22.0");
+ QGuiApplication app(argc,argv);app.setApplicationName("Prism Spectrum Studio");app.setOrganizationName("Prism");app.setApplicationVersion("0.22.1");
  QTemporaryDir smokeDir;
  if(smoke){
   if(!smokeDir.isValid())return 2;
@@ -32,6 +32,7 @@ int main(int argc,char**argv){
  }
  QQuickStyle::setStyle("Basic");qmlRegisterType<PreviewItem>("Prism.Native",1,0,"PrismPreview");
  Controller studio;if(smoke&&studio.recoveryAvailable())return 8;
+ if(smoke){const auto presets=studio.designPresetList();if(presets.size()!=18)return 11;for(const auto& item:presets){const auto url=item.toMap().value("thumbnail").toString();if(!QFileInfo::exists(":"+url.mid(4)))return 11;}}
  if(smoke){studio.setPreviewFps(30);if(studio.previewFps()!=30)return 9;studio.setPreviewFps(60);if(studio.previewFps()!=60)return 9;}
  QQmlApplicationEngine engine;engine.rootContext()->setContextProperty("studio",&studio);
  engine.load(QUrl(QStringLiteral("qrc:/qml/Main.qml")));if(engine.rootObjects().isEmpty())return 1;

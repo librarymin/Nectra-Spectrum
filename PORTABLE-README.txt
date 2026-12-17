@@ -1,4 +1,4 @@
-Prism Spectrum Studio v0.22 — Windows x64 portable
+Prism Spectrum Studio v0.22.1 — Windows x64 portable
 ===================================================
 Extract the ENTIRE ZIP before starting PrismSpectrum.exe or Run-Prism.bat.
 Keep the Qt DLLs, platform plugins and QML folders alongside the executable.

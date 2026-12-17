@@ -12,7 +12,7 @@ ApplicationWindow {
     height: 950
     minimumWidth: 1160
     minimumHeight: 780
-    title: "Prism Spectrum Studio v0.22" + (studio.projectDirty ? " *" : "")
+    title: "Prism Spectrum Studio v0.22.1" + (studio.projectDirty ? " *" : "")
     readonly property var theme: studio.settings.uiTheme === "pastel" ? ({
         canvas:"#eaf1fc",panel:"#ffffff",toolbar:"#f7fbff",raised:"#e7effb",border:"#d0ddef",text:"#253956",muted:"#596d8a",accent:"#337fc1",highlight:"#9cd0f7",highlightText:"#173650",graph:"#f1f6ff",grid:"#d8e4f5",selection:"#d5e6fb",clip:"#588fcb",node:"#e0ebfa",key:"#a05d26"
     }) : studio.settings.uiTheme === "light" ? ({
@@ -169,6 +169,61 @@ ApplicationWindow {
             MenuItem { text: "이전 자동 저장본 삭제…"; enabled: studio.recoveryAvailable && !studio.busy; onTriggered: discardDialog.open() }
         }
     }
+    Dialog {
+        id: paletteGallery
+        anchors.centerIn: parent
+        modal: true
+        width: Math.min(root.width - 60, 880)
+        height: Math.min(root.height - 60, 650)
+        title: "색상 프리셋 갤러리"
+        standardButtons: Dialog.Close
+        contentItem: GridView {
+            id: galleryGrid
+            clip: true
+            model: studio.designPresetList
+            cellWidth: width / Math.max(2, Math.floor(width / 180))
+            cellHeight: 143
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ScrollBar {}
+            delegate: ItemDelegate {
+                id: paletteTile
+                required property int index
+                required property var modelData
+                width: galleryGrid.cellWidth - 5
+                height: galleryGrid.cellHeight - 5
+                padding: 6
+                enabled: !studio.busy
+                highlighted: designPreset.currentIndex === index
+                background: Rectangle {
+                    radius: 6
+                    color: paletteTile.highlighted || paletteTile.hovered ? root.theme.selection : root.theme.panel
+                    border.color: paletteTile.highlighted ? root.accent : root.theme.border
+                }
+                contentItem: ColumnLayout {
+                    spacing: 3
+                    Image {
+                        Layout.fillWidth: true; Layout.fillHeight: true
+                        source: paletteTile.modelData.thumbnail
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Label { text: paletteTile.modelData.name; font.pixelSize: 12; Layout.fillWidth: true; elide: Text.ElideRight }
+                        Repeater {
+                            model: [paletteTile.modelData.primary, paletteTile.modelData.middle, paletteTile.modelData.accent]
+                            delegate: Rectangle { required property string modelData; width: 10; height: 10; radius: 3; color: modelData }
+                        }
+                    }
+                }
+                onClicked: {
+                    designPreset.currentIndex = index
+                    studio.applyDesignPreset(index)
+                    paletteGallery.close()
+                }
+            }
+        }
+    }
     Shortcut { sequence: StandardKey.Save; enabled: !studio.busy; onActivated: projectSave.open() }
     Shortcut { sequence: StandardKey.Undo; enabled: studio.canUndo && !studio.busy && !studio.playing; onActivated: studio.undoTimeline() }
     Shortcut { sequence: StandardKey.Redo; enabled: studio.canRedo && !studio.busy && !studio.playing; onActivated: studio.redoTimeline() }
@@ -180,7 +235,7 @@ ApplicationWindow {
             ColumnLayout {
                 spacing: 0
                 Label { text: "Prism Spectrum Studio"; font.pixelSize: 17; font.bold: true }
-                SubLabel { text: "WORKSPACE · v0.22" }
+                SubLabel { text: "WORKSPACE · v0.22.1" }
             }
             Item { Layout.fillWidth: true }
             ComboBox { Layout.preferredWidth: 110; model:["Dark","Light","Pastel Sky"]; currentIndex:Math.max(0,["dark","light","pastel"].indexOf(studio.settings.uiTheme)); enabled:!studio.busy; onActivated:studio.setValue("uiTheme",["dark","light","pastel"][currentIndex]) }
@@ -441,7 +496,18 @@ ApplicationWindow {
                         ColumnLayout {
                             width: inspectorScroll2.availableWidth; spacing:7
                     SectionTitle { text: "디자인 프리셋" }
-                    ComboBox { id: designPreset; Layout.fillWidth: true; model: ["Aurora","Powder Sky","Ember","Violet","Ink","Sunset"]; enabled: !studio.busy; onActivated: studio.applyDesignPreset(currentIndex) }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        ComboBox { id: designPreset; Layout.fillWidth: true; model: studio.designPresetList; textRole: "name"; enabled: !studio.busy; onActivated: studio.applyDesignPreset(currentIndex) }
+                        Button { text: "갤러리"; enabled: !studio.busy; onClicked: paletteGallery.open() }
+                    }
+                    Image {
+                        Layout.fillWidth: true; Layout.preferredHeight: 100
+                        source: designPreset.currentIndex >= 0 ? studio.designPresetList[designPreset.currentIndex].thumbnail : ""
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                    }
+                    SubLabel { text: "원형 스펙트럼 예시 · 현재 스타일은 유지됩니다."; Layout.fillWidth: true; wrapMode: Text.Wrap }
                     RowLayout { Layout.fillWidth: true; Button { text:"적용"; Layout.fillWidth:true; enabled:!studio.busy; onClicked:studio.applyDesignPreset(designPreset.currentIndex) } Button { text:"저장"; enabled:!studio.busy; onClicked:presetSave.open() } Button { text:"불러오기"; enabled:!studio.busy; onClicked:presetOpen.open() } }
                     SectionTitle { text: "색상 및 이미지" }
                     Rectangle {
