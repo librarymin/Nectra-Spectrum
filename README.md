@@ -188,9 +188,13 @@ These are development goals, not guaranteed release commitments. AI stem separat
 
 For bugs or feature requests, use [GitHub Issues](https://github.com/librarymin/Nectra-Spectrum/issues). Include the application version, Windows version, GPU, relevant export settings, and any error message or log.
 
-## Licensing and dependencies
+## License
 
-This repository does not currently include a project license file. The project license has not yet been selected. See [PORTABLE-README.txt](PORTABLE-README.txt) for Qt deployment and external FFmpeg notes. Third-party libraries and tools retain their respective licenses.
+Nectra Spectrum is licensed under the MIT License.
+See [LICENSE](LICENSE) for details.
+
+Third-party libraries and tools, including Qt and FFmpeg,
+are subject to their respective licenses.
 
 ## Author
 
