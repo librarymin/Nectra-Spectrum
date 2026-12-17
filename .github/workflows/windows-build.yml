@@ -25,6 +25,6 @@ jobs:
       - name: Upload portable ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: Prism-Spectrum-Studio-v0.22-Windows-x64
-          path: dist/Prism-Spectrum-Studio-v0.22-win64-*.zip
+          name: Nectra-Spectrum-Windows-x64
+          path: dist/Prism-Spectrum-Studio-v*-win64-*.zip
           if-no-files-found: error
