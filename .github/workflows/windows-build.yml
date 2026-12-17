@@ -26,5 +26,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Nectra-Spectrum-Windows-x64
-          path: dist/Prism-Spectrum-Studio-v*-win64-*.zip
+          path: dist/Nectra-Spectrum-v*-win64-*.zip
           if-no-files-found: error
