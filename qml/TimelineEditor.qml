@@ -29,7 +29,7 @@ Item {
     property int dragProperty: -1
     function refreshWaveform() {
         if (!controller || !chart) return
-        waveformData=controller.waveform(viewStart,viewStart+viewLength,Math.max(1,Math.min(2048,Math.floor((chart.width-chart.left-6)/2))))
+        waveformData=controller.waveform(viewStart,viewStart+viewLength,Math.max(1,Math.min(2048,Math.floor((chart.width-chart.plotLeft-6)/2))))
         chart.requestPaint()
     }
     Timer { id: waveRefresh; interval: 30; repeat: false; onTriggered: editor.refreshWaveform() }
@@ -131,12 +131,12 @@ Item {
         Canvas {
             id: chart
             Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 126
-            readonly property real left: 116
+            readonly property real plotLeft: 116
             readonly property real ruler: 23
             readonly property real waveH: editor.showWaveform?48:0
-            readonly property real top: ruler+waveH
-            readonly property real trackH: Math.max(1,(height-top)/Math.max(1,layerList.length))
-            function tx(t) { return left + (t-editor.viewStart)/editor.viewLength*Math.max(1,width-left-6) }
+            readonly property real plotTop: ruler+waveH
+            readonly property real trackH: Math.max(1,(height-plotTop)/Math.max(1,layerList.length))
+            function tx(t) { return plotLeft + (t-editor.viewStart)/editor.viewLength*Math.max(1,width-plotLeft-6) }
             onWidthChanged: {requestPaint(); waveRefresh.restart()}
             onHeightChanged: requestPaint()
             Component.onCompleted: { requestPaint(); waveRefresh.restart() }
@@ -150,13 +150,13 @@ Item {
                     c.fillStyle=editor.theme.raised; c.fillRect(0,ruler,width,waveH-1)
                     c.fillStyle=editor.theme.text; c.fillText("AUDIO",9,ruler+20)
                     let middle=ruler+waveH/2, amp=(waveH-8)/2
-                    c.strokeStyle=editor.theme.grid; c.beginPath(); c.moveTo(left,middle); c.lineTo(width-6,middle); c.stroke()
+                    c.strokeStyle=editor.theme.grid; c.beginPath(); c.moveTo(plotLeft,middle); c.lineTo(width-6,middle); c.stroke()
                     c.strokeStyle=editor.theme.accent; c.lineWidth=1
                     let count=editor.waveformData.length/2
                     if(count) {
                         c.beginPath()
                         for(let i=0;i<count;i++) {
-                            let x=left+(i+.5)/count*(width-left-6)
+                            let x=plotLeft+(i+.5)/count*(width-plotLeft-6)
                             let low=editor.waveformData[2*i],high=editor.waveformData[2*i+1]
                             c.moveTo(x,middle-high*amp); c.lineTo(x,middle-low*amp)
                         }
@@ -173,7 +173,7 @@ Item {
                     c.fillStyle=editor.theme.muted; c.fillText(tick.toFixed(1)+"s",Math.min(x+2,width-31),13)
                 }
                 for(let i=0;i<layerList.length;i++) {
-                    let l=layerList[i], y=top+i*trackH, x=Math.max(left,tx(l.start)), end=Math.min(width-6,tx(l.end<0?editor.length:l.end))
+                    let l=layerList[i], y=plotTop+i*trackH, x=Math.max(plotLeft,tx(l.start)), end=Math.min(width-6,tx(l.end<0?editor.length:l.end))
                     if(i===editor.selectedLayer) { c.fillStyle=editor.theme.selection; c.fillRect(0,y,width,trackH-1) }
                     c.fillStyle=l.enabled?editor.theme.text:editor.theme.muted
                     c.fillText(String(l.name).slice(0,15),8,y+Math.min(trackH-2,15))
@@ -182,12 +182,12 @@ Item {
                     for(let k of l.keys) {
                         let isDrag=editor.dragging&&i===editor.dragLayer&&k.property===editor.dragProperty&&Math.abs(k.time-editor.dragFrom)<0.000001
                         let kx=tx(isDrag?editor.dragTarget:k.time), ky=y+trackH/2, r=Math.max(2,Math.min(4,trackH/3))
-                        if(kx<left || kx>width-6) continue
+                        if(kx<plotLeft || kx>width-6) continue
                         c.fillStyle=isDrag?"#ff7e53":i===editor.selectedLayer && k.property===prop.currentIndex && Math.abs(k.time-editor.keyTime)<0.000001 ? "#ff7e53" : k.property===prop.currentIndex?editor.theme.key:editor.theme.text
                         c.beginPath(); c.moveTo(kx,ky-r); c.lineTo(kx+r,ky); c.lineTo(kx,ky+r); c.lineTo(kx-r,ky); c.closePath(); c.fill()
                     }
                 }
-                c.strokeStyle=editor.theme.border; c.beginPath(); c.moveTo(left,0); c.lineTo(left,height); c.stroke()
+                c.strokeStyle=editor.theme.border; c.beginPath(); c.moveTo(plotLeft,0); c.lineTo(plotLeft,height); c.stroke()
                 if(editor.dragging) {
                     let x=tx(editor.dragTarget)
                     c.strokeStyle="#ff7e53"; c.beginPath(); c.moveTo(x,ruler); c.lineTo(x,height); c.stroke()
@@ -198,23 +198,23 @@ Item {
                     c.fillStyle=editor.beatSource===0?"#8de8c8":"#8db9ff"
                     for(let t of editor.beatMarkers) {
                         let x=tx(t)
-                        if(x<left||x>width-6||x-last<3) continue
+                        if(x<plotLeft||x>width-6||x-last<3) continue
                         c.fillRect(x,ruler-5,1,5); last=x
                     }
                 }
                 let px=tx(controller.position)
-                if(px<left || px>width-6) return
+                if(px<plotLeft || px>width-6) return
                 c.strokeStyle="#ffb36a"; c.lineWidth=1; c.beginPath(); c.moveTo(px,0); c.lineTo(px,height); c.stroke()
             }
             MouseArea {
                 anchors.fill: parent; enabled: !controller.busy
                 property real pressX: 0
                 property bool keyPressed: false
-                function timeAt(x) { return Math.max(0,Math.min(controller.loaded?controller.duration:editor.length,editor.viewStart+(x-chart.left)/Math.max(1,chart.width-chart.left-6)*editor.viewLength)) }
+                function timeAt(x) { return Math.max(0,Math.min(controller.loaded?controller.duration:editor.length,editor.viewStart+(x-chart.plotLeft)/Math.max(1,chart.width-chart.plotLeft-6)*editor.viewLength)) }
                 onPressed: function(m) {
                     pressX=m.x; keyPressed=false; editor.dragging=false; editor.dragFrom=-1
-                    if(m.y>=chart.top && layerList.length) editor.selectedLayer=Math.min(layerList.length-1,Math.floor((m.y-chart.top)/chart.trackH))
-                    if(m.x<chart.left || m.y<chart.top || controller.playing) return
+                    if(m.y>=chart.plotTop && layerList.length) editor.selectedLayer=Math.min(layerList.length-1,Math.floor((m.y-chart.plotTop)/chart.trackH))
+                    if(m.x<chart.plotLeft || m.y<chart.plotTop || controller.playing) return
                     let t=timeAt(m.x),keys=editor.trackKeys.filter(k=>Math.abs(chart.tx(k.time)-m.x)<8)
                     keys.sort((a,b)=>Math.abs(a.time-t)-Math.abs(b.time-t))
                     if(keys.length) {
@@ -246,9 +246,9 @@ Item {
                     } else if(keyPressed) {
                         let k=editor.trackKeys.find(k=>Math.abs(k.time-editor.dragFrom)<0.000001)
                         if(k)editor.selectKey(k)
-                    } else if(m.x>=chart.left && controller.loaded) {
+                    } else if(m.x>=chart.plotLeft && controller.loaded) {
                         let t=timeAt(m.x)
-                        if(m.y<chart.top && editor.showBeats && snapBeat.checked) {
+                        if(m.y<chart.plotTop && editor.showBeats && snapBeat.checked) {
                             let near=editor.beatMarkers.filter(k=>Math.abs(chart.tx(k)-m.x)<7).sort((a,b)=>Math.abs(a-t)-Math.abs(b-t))
                             if(near.length)t=near[0]
                         }
