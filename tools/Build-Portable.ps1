@@ -1,4 +1,4 @@
-param([string]$QtRoot = "", [switch]$CI)
+param([string]$QtRoot = "", [switch]$CI, [string]$NativeSdkRoot = "")
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path -Parent $PSScriptRoot)
 $root = (Get-Location).Path
@@ -21,8 +21,15 @@ if (-not $QtRoot -or -not (Test-Path (Join-Path $QtRoot 'bin\windeployqt.exe')))
 $QtRoot = (Resolve-Path $QtRoot).Path
 $env:PATH = "$QtRoot\bin;$env:PATH"
 if (-not (Get-Command cmake -ErrorAction SilentlyContinue)) { throw 'CMake is missing from PATH. Install Visual Studio 2022 C++ desktop development and CMake.' }
-$build = Join-Path $root 'build'
-Invoke-Native 'cmake' @('-S', $root, '-B', $build, '-G', 'Visual Studio 17 2022', '-A', 'x64', "-DCMAKE_PREFIX_PATH=$QtRoot", '-DPRISM_BUILD_GUI=ON', '-DBUILD_TESTING=ON')
+$native = [bool]$NativeSdkRoot
+if ($native) {
+    $NativeSdkRoot = (Resolve-Path $NativeSdkRoot).Path
+    $header = @(@("$NativeSdkRoot\Interface\nvEncodeAPI.h","$NativeSdkRoot\include\ffnvcodec\nvEncodeAPI.h","$NativeSdkRoot\nvEncodeAPI.h") | Where-Object { Test-Path $_ })
+    if (-not $header) { throw 'NVENC SDK 13.x header not found.' }
+}
+$build = Join-Path $root $(if ($native) { 'build-native-portable' } else { 'build' })
+$nativeFlag = if ($native) { 'ON' } else { 'OFF' }
+Invoke-Native 'cmake' @('-S', $root, '-B', $build, '-G', 'Visual Studio 17 2022', '-A', 'x64', "-DCMAKE_PREFIX_PATH=$QtRoot", '-DPRISM_BUILD_GUI=ON', '-DBUILD_TESTING=ON', "-DPRISM_ENABLE_NATIVE_NVENC=$nativeFlag", "-DPRISM_NVENC_SDK=$NativeSdkRoot")
 Invoke-Native 'cmake' @('--build', $build, '--config', 'Release', '--parallel')
 Invoke-Native 'ctest' @('--test-dir', $build, '-C', 'Release', '--output-on-failure')
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
@@ -36,10 +43,11 @@ Invoke-Native (Join-Path $QtRoot 'bin\windeployqt.exe') @('--release','--no-syst
 $localCompiler = Join-Path $dist 'd3dcompiler_47.dll'
 if (Test-Path $localCompiler) { Remove-Item -LiteralPath $localCompiler }
 if (-not (Test-Path (Join-Path $env:WINDIR 'System32\d3dcompiler_47.dll'))) { throw 'Windows system D3D compiler is unavailable.' }
-foreach ($required in @('NectraSpectrum.exe', 'Qt6Core.dll', 'platforms\qwindows.dll')) {
+foreach ($required in @('NectraSpectrum.exe', 'Qt6Core.dll', 'Qt6Gui.dll', 'Qt6Qml.dll', 'Qt6Quick.dll', 'Qt6QuickControls2.dll', 'Qt6Multimedia.dll', 'platforms\qwindows.dll')) {
     if (-not (Test-Path (Join-Path $dist $required))) { throw "Missing deployed dependency: $required" }
 }
 Copy-Item -Path 'Run-Spectrum.cmd','Run-Spectrum.bat','Install-FFmpeg.bat','PORTABLE-README.txt' -Destination $dist
+if ($native) { Get-Content -LiteralPath $header[0] -TotalCount 35 | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $dist 'NVENC-HEADER-NOTICE.txt') }
 # Include the repository license if present (the user's GitHub license is not modified).
 if (Test-Path (Join-Path $root 'LICENSE')) { Copy-Item (Join-Path $root 'LICENSE') $dist }
 # Preserve relevant Qt notices shipped with the kit, if available.
@@ -69,8 +77,11 @@ Remove-Item $smokeOut, $smokeErr -ErrorAction SilentlyContinue
 $versionLine = Select-String -LiteralPath (Join-Path $root 'CMakeLists.txt') -Pattern '^project\(NectraSpectrum VERSION ([0-9]+\.[0-9]+\.[0-9]+) '
 if (-not $versionLine) { throw 'Project version not found.' }
 $version = $versionLine.Matches[0].Groups[1].Value
-if ($version.EndsWith('.0')) { $version = $version.Substring(0,$version.Length-2) }
-$artifact = Join-Path $root "dist\Nectra-Spectrum-v$version-win64-$stamp.zip"
+$releaseLine = Select-String -LiteralPath (Join-Path $root 'CMakeLists.txt') -Pattern '^set\(NECTRA_RELEASE_SUFFIX "(-[A-Za-z0-9.-]+)"\)'
+if ($releaseLine) { $version += $releaseLine.Matches[0].Groups[1].Value }
+elseif ($version.StartsWith('0.') -and $version.EndsWith('.0')) { $version = $version.Substring(0,$version.Length-2) }
+$suffix = if ($native) { "native-experimental-$stamp" } else { $stamp }
+$artifact = Join-Path $root "dist\Nectra-Spectrum-v$version-win64-$suffix.zip"
 Compress-Archive -Path (Join-Path $dist '*') -DestinationPath $artifact
 Write-Host "Portable executable: $exe"
 Write-Host "Portable ZIP: $artifact"

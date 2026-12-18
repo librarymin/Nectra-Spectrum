@@ -1,5 +1,6 @@
 #include "controller.hpp"
 #include "encoding.hpp"
+#include "output_presets.hpp"
 #include "direct_plan.hpp"
 #include "native_encoder.hpp"
 #include "design.hpp"
@@ -33,6 +34,8 @@
 #include <thread>
 #include <chrono>
 #include "frame_queue.hpp"
+#include "export_pipeline.hpp"
+#include "export_duration.hpp"
 // Qt defines signals as a macro; the portable Scene has a field named signals.
 #undef signals
 namespace {
@@ -42,7 +45,10 @@ const QStringList effectNames={"spectrum","pulse","particles","shockwave","bloom
 const QStringList effectLabels={"Spectrum","Pulse","Particles","Shockwave","Bloom","Rotation","Camera","Chroma"};
 const QStringList resolutions={"1920x1080","1280x720","1080x1920","1080x1080","3840x2160"};
 const QStringList encoders={"auto","cpu","nvenc","direct"};
-const QStringList designKeys={"style","count","radius","barLength","glow","dim","mirror","showText","postBloom","bloomStrength","bloomThreshold","bloomRadius","particleDensity","particleSpeed","particleTrail","particleMode","particleLife","particleSize","motionZoom","motionShake","motionSpin","echoAmount","echoMs","glitchAmount","color1","color2","color3","bgColor","colorMode","gradientMid","gradientAngle","barWidth","barGap","barCap","barDirection","backgroundMode","backgroundIntensity","backgroundSpeed"};
+const QStringList designKeys={"style","count","radius","barLength","glow","dim","mirror","showText","postBloom","renderQuality","opticalHalo","prismaticCore","particleDepth","echoTint","bloomStrength","bloomThreshold","bloomRadius","particleDensity","particleSpeed","particleTrail","particleMode","particleLife","particleSize","motionZoom","motionShake","motionSpin","echoAmount","echoMs","glitchAmount","color1","color2","color3","bgColor","colorMode","gradientMid","gradientAngle","barWidth","barGap","barCap","barDirection","backgroundMode","backgroundIntensity","backgroundSpeed"};
+const int maxPersonalPresets=64;
+QString presetName(const QString& name){auto n=name.trimmed();if(n.isEmpty()||n.size()>64)return {};for(const QChar c:n)if(c.category()==QChar::Other_Control)return {};return n;}
+QString findPreset(const QJsonObject& data,const QString& name){for(auto it=data.constBegin();it!=data.constEnd();++it)if(it.key().compare(name,Qt::CaseInsensitive)==0)return it.key();return {};}
 const QStringList codecs={"h264","hevc","av1","prores","png"};
 const QStringList containers={"mp4","mkv"};
 const QStringList graphicsOptions={"auto","cpu","d3d12"};
@@ -89,6 +95,10 @@ Controller::Controller(QObject* parent):QObject(parent){
   if(!preserveProject){config.title=toStd(QFileInfo(audioPath).completeBaseName());config.artist.clear();clipStart=0;clipEnd=-1;}else{clipStart=std::clamp(clipStart,0.,duration());if(clipEnd>=0)clipEnd=std::clamp(clipEnd,0.,duration());}preserveProject=false;
   player.setSource(QUrl::fromLocalFile(audioPath));previewEngine.reset();emit settingsChanged();emit mediaChanged();setStatus("음원 분석 완료");renderPreview(true);
  });
+ // Personal library is local to the application profile; never loaded from a project.
+ auto stored=QSettings().value("personalDesignsV1").toByteArray();
+ if(stored.size()<=1024*1024){auto library=QJsonDocument::fromJson(stored).object();for(auto it=library.constBegin();it!=library.constEnd()&&personalDesigns_.size()<maxPersonalPresets;++it)
+  if(presetName(it.key())==it.key()&&!it.key().isEmpty()&&it.value().isObject()&&findPreset(personalDesigns_,it.key()).isEmpty())personalDesigns_.insert(it.key(),it.value());}
  recent_=QSettings().value("recentProjects").toStringList();recent_.removeDuplicates();while(recent_.size()>10)recent_.removeLast();
  recoveryPending_=!recoveryPath().isEmpty()&&QFileInfo::exists(recoveryPath());
  connect(this,&Controller::settingsChanged,this,&Controller::markDirty);
@@ -139,7 +149,7 @@ bool Controller::generateBeatSync(int layer,int source,int profile,int every,dou
 }
 void Controller::setStatus(QString s){status_=std::move(s);emit jobChanged();}
 void Controller::progressUpdate(double p,QString text){progress_=p;setStatus(std::move(text));}
-QVariantMap Controller::settings()const{return {{"style",static_cast<int>(config.style)},{"count",config.count},{"radius",config.radius},{"sensitivity",config.sensitivity},{"headroom",config.headroom},{"barLength",config.barLength},{"smooth",config.smooth},{"enhanced",config.enhanced},{"autoGain",config.autoGain},{"attackMs",config.attackMs},{"releaseMs",config.releaseMs},{"noiseFloor",config.noiseFloor},{"spectralTilt",config.spectralTilt},{"glow",config.glow},{"postBloom",config.postBloom},{"bloomStrength",config.bloomStrength},{"bloomThreshold",config.bloomThreshold},{"bloomRadius",config.bloomRadius},{"particleDensity",config.particleDensity},{"particleSpeed",config.particleSpeed},{"particleTrail",config.particleTrail},{"particleMode",config.particleMode},{"particleLife",config.particleLife},{"particleSize",config.particleSize},{"motionZoom",config.motionZoom},{"motionShake",config.motionShake},{"motionSpin",config.motionSpin},{"echoAmount",config.echoAmount},{"echoMs",config.echoMs},{"glitchAmount",config.glitchAmount},{"dim",config.dim},{"mirror",config.mirror},{"showText",config.showText},{"color1",colorString(config.primary)},{"color2",colorString(config.accent)},{"bgColor",colorString(config.background)},{"color3",colorString(config.middle)},{"colorMode",config.colorMode},{"gradientMid",config.gradientMid},{"gradientAngle",config.gradientAngle},{"barWidth",config.barWidth},{"barGap",config.barGap},{"barCap",config.barCap},{"barDirection",config.barDirection},{"backgroundMode",config.backgroundMode},{"backgroundIntensity",config.backgroundIntensity},{"backgroundSpeed",config.backgroundSpeed},{"uiTheme",uiTheme},{"title",toQString(config.title)},{"artist",toQString(config.artist)},{"resolution",resolution},{"fps",fps},{"quality",quality},{"encoder",encoder},{"codec",codecName},{"container",containerName},{"bitDepth",bitDepth},{"transparent",transparent},{"graphics",graphics},{"clipStart",clipStart},{"clipEnd",clipEnd<0?QVariant(QString()):QVariant(clipEnd)}};}
+QVariantMap Controller::settings()const{return {{"style",static_cast<int>(config.style)},{"count",config.count},{"radius",config.radius},{"sensitivity",config.sensitivity},{"headroom",config.headroom},{"barLength",config.barLength},{"smooth",config.smooth},{"enhanced",config.enhanced},{"responseProfile",config.responseProfile},{"transientAmount",config.transientAmount},{"autoGain",config.autoGain},{"attackMs",config.attackMs},{"releaseMs",config.releaseMs},{"noiseFloor",config.noiseFloor},{"spectralTilt",config.spectralTilt},{"glow",config.glow},{"postBloom",config.postBloom},{"renderQuality",config.renderQuality},{"opticalHalo",config.opticalHalo},{"prismaticCore",config.prismaticCore},{"particleDepth",config.particleDepth},{"echoTint",config.echoTint},{"bloomStrength",config.bloomStrength},{"bloomThreshold",config.bloomThreshold},{"bloomRadius",config.bloomRadius},{"particleDensity",config.particleDensity},{"particleSpeed",config.particleSpeed},{"particleTrail",config.particleTrail},{"particleMode",config.particleMode},{"particleLife",config.particleLife},{"particleSize",config.particleSize},{"motionZoom",config.motionZoom},{"motionShake",config.motionShake},{"motionSpin",config.motionSpin},{"echoAmount",config.echoAmount},{"echoMs",config.echoMs},{"glitchAmount",config.glitchAmount},{"dim",config.dim},{"mirror",config.mirror},{"showText",config.showText},{"color1",colorString(config.primary)},{"color2",colorString(config.accent)},{"bgColor",colorString(config.background)},{"color3",colorString(config.middle)},{"colorMode",config.colorMode},{"gradientMid",config.gradientMid},{"gradientAngle",config.gradientAngle},{"barWidth",config.barWidth},{"barGap",config.barGap},{"barCap",config.barCap},{"barDirection",config.barDirection},{"backgroundMode",config.backgroundMode},{"backgroundIntensity",config.backgroundIntensity},{"backgroundSpeed",config.backgroundSpeed},{"uiTheme",uiTheme},{"title",toQString(config.title)},{"artist",toQString(config.artist)},{"resolution",resolution},{"fps",fps},{"quality",quality},{"encoder",encoder},{"codec",codecName},{"container",containerName},{"bitDepth",bitDepth},{"transparent",transparent},{"graphics",graphics},{"clipStart",clipStart},{"clipEnd",clipEnd<0?QVariant(QString()):QVariant(clipEnd)}};}
 QVariantList Controller::routes()const{QVariantList out;for(int i=0;i<8;i++)out.push_back(QVariantMap{{"name",effectLabels[i]},{"source",static_cast<int>(config.graph[i].source)+1},{"strength",config.graph[i].strength*100}});return out;}
 QVariantList Controller::layers()const{QVariantList output;for(const auto& l:timeline.layers){QVariantList values,keys;for(int i=0;i<prism::propertyCount;i++){values.push_back(double(l.values[i]));for(auto k:l.tracks[i])keys.push_back(QVariantMap{{"property",i},{"time",k.time},{"value",double(k.value)},{"interpolation",int(k.interpolation)}});}output.push_back(QVariantMap{{"id",int(l.id)},{"name",toQString(l.name)},{"enabled",l.enabled},{"style",l.style},{"start",l.start},{"end",l.end},{"values",values},{"keys",keys}});}return output;}
 QVariantList Controller::nodes()const{QVariantList output;const QStringList labels={"Sub","Bass","Mid","Treble","Full","Onset"};for(int i=0;i<14;i++){auto p=layout.nodes[i];QVariantMap n{{"id",i},{"x",double(p.x)},{"y",double(p.y)},{"label",i<6?labels[i]:effectLabels[i-6]},{"sourceNode",i<6}};if(i>=6){n["source"]=int(config.graph[i-6].source);n["strength"]=double(config.graph[i-6].strength*100);}output.push_back(n);}return output;}
@@ -188,6 +198,8 @@ void Controller::setValue(const QString& k,const QVariant& v){if(busy())return;
  else if(k=="barLength")config.barLength=number(v,config.barLength,25,100);
  else if(k=="smooth")config.smooth=number(v,config.smooth,0,94);
  else if(k=="enhanced")config.enhanced=v.toBool();
+ else if(k=="responseProfile")config.responseProfile=std::clamp(v.toInt(),0,3);
+ else if(k=="transientAmount")config.transientAmount=number(v,config.transientAmount,0,100);
  else if(k=="autoGain")config.autoGain=v.toBool();
  else if(k=="attackMs")config.attackMs=number(v,config.attackMs,5,250);
  else if(k=="releaseMs")config.releaseMs=number(v,config.releaseMs,20,1500);
@@ -195,6 +207,11 @@ void Controller::setValue(const QString& k,const QVariant& v){if(busy())return;
  else if(k=="spectralTilt")config.spectralTilt=number(v,config.spectralTilt,0,6);
  else if(k=="glow")config.glow=number(v,config.glow,0,100);
  else if(k=="postBloom")config.postBloom=v.toBool();
+ else if(k=="renderQuality")config.renderQuality=int(number(v,config.renderQuality,0,1));
+ else if(k=="opticalHalo")config.opticalHalo=number(v,config.opticalHalo,0,100);
+ else if(k=="prismaticCore")config.prismaticCore=number(v,config.prismaticCore,0,100);
+ else if(k=="particleDepth")config.particleDepth=number(v,config.particleDepth,0,100);
+ else if(k=="echoTint")config.echoTint=number(v,config.echoTint,0,100);
  else if(k=="bloomStrength")config.bloomStrength=number(v,config.bloomStrength,0,100);
  else if(k=="bloomThreshold")config.bloomThreshold=number(v,config.bloomThreshold,0,95);
  else if(k=="bloomRadius")config.bloomRadius=number(v,config.bloomRadius,1,40);
@@ -238,6 +255,11 @@ void Controller::setValue(const QString& k,const QVariant& v){if(busy())return;
  else if(k=="clipEnd")clipEnd=v.toString().isEmpty()?-1:number(v,clipEnd,0,loadingProject?86400:(loaded()?duration():3600));
  if(!loadingProject){emit settingsChanged();if(!playing())renderPreview(true);}
 }
+bool Controller::nativeEncoderAvailable()const{return prism::gpu::DirectEncoder::compiled();}
+void Controller::applyOpticsPreset(int index){
+ if(busy()||!prism::applyOpticsPreset(config,index))return;
+ emit settingsChanged();if(!playing())renderPreview(true);setStatus("광학 효과 프리셋 적용");
+}
 void Controller::applyMotionPreset(int index){
  if(busy()||!prism::applyMotionPreset(config,index))return;
  previewEngine.reset();emit settingsChanged();if(!playing())renderPreview(true);
@@ -255,22 +277,62 @@ void Controller::applyDesignPreset(int index){
  if(busy()||!prism::applyDesignPreset(config,index))return;
  emit settingsChanged();if(!playing())renderPreview(true);setStatus("디자인 프리셋 적용");
 }
+QJsonObject Controller::currentDesign()const{
+ auto all=settings();QJsonObject data;for(const auto& k:designKeys)data.insert(k,QJsonValue::fromVariant(all.value(k)));return data;
+}
+bool Controller::applyDesignData(const QJsonObject& data){
+ if(busy())return false;auto existing=settings();bool hasKnown=false;
+ for(const auto& k:designKeys){if(!data.contains(k))continue;hasKnown=true;auto target=QJsonValue::fromVariant(existing.value(k)),value=data.value(k);
+  if(value.type()!=target.type()||(value.isString()&&!QColor(value.toString()).isValid())){setStatus("프리셋 값 오류: "+k);return false;}}
+ if(!hasKnown){setStatus("디자인 설정이 없는 프리셋입니다.");return false;}
+ loadingProject=true;config.opticalHalo=0;config.prismaticCore=0;config.particleDepth=0;config.echoTint=0;
+ for(const auto& k:designKeys)if(data.contains(k))setValue(k,data.value(k).toVariant());
+ loadingProject=false;emit settingsChanged();if(!playing())renderPreview(true);return true;
+}
+QStringList Controller::personalPresets()const{return personalDesigns_.keys();}
+bool Controller::writePersonalDesigns(const QJsonObject& next){
+ auto bytes=QJsonDocument(next).toJson(QJsonDocument::Compact);if(bytes.size()>1024*1024)return false;
+ QSettings store;store.setValue("personalDesignsV1",bytes);store.sync();
+ if(store.status()!=QSettings::NoError){setStatus("내 프리셋 저장 실패");return false;}
+ personalDesigns_=next;emit personalPresetsChanged();return true;
+}
+bool Controller::storePersonalPreset(const QString& name){
+ if(busy())return false;auto key=presetName(name);
+ if(key.isEmpty()||!findPreset(personalDesigns_,key).isEmpty()||personalDesigns_.size()>=maxPersonalPresets){setStatus("새 이름(1–64자)을 입력하세요. 최대 64개 저장 가능");return false;}
+ auto next=personalDesigns_;next.insert(key,currentDesign());if(!writePersonalDesigns(next))return false;setStatus("내 프리셋 저장: "+key);return true;
+}
+bool Controller::applyPersonalPreset(const QString& name){
+ auto key=findPreset(personalDesigns_,name);if(key.isEmpty()||!applyDesignData(personalDesigns_.value(key).toObject()))return false;
+ setStatus("내 프리셋 적용: "+key);return true;
+}
+bool Controller::renamePersonalPreset(const QString& name,const QString& replacement){
+ if(busy())return false;auto key=findPreset(personalDesigns_,name),newKey=presetName(replacement),collision=findPreset(personalDesigns_,newKey);
+ if(key.isEmpty()||newKey.isEmpty()||(!collision.isEmpty()&&collision!=key)){setStatus("사용 가능한 새 이름을 입력하세요.");return false;}
+ if(key==newKey)return true;auto next=personalDesigns_;auto data=next.take(key);next.insert(newKey,data);
+ if(!writePersonalDesigns(next))return false;setStatus("내 프리셋 이름 변경: "+newKey);return true;
+}
+bool Controller::removePersonalPreset(const QString& name){
+ if(busy())return false;auto key=findPreset(personalDesigns_,name);if(key.isEmpty())return false;
+ auto next=personalDesigns_;next.remove(key);if(!writePersonalDesigns(next))return false;setStatus("내 프리셋 삭제: "+key);return true;
+}
+void Controller::applyExportPreset(int index){
+ if(busy())return;auto p=prism::outputPreset(index);if(!p)return;
+ // Explicit output settings only. Keep renderer, device, clip range and appearance.
+ resolution=QString::fromLatin1(p->resolution.data(),qsizetype(p->resolution.size()));fps=p->fps;quality=p->quality;
+ codecName=QString::fromLatin1(p->codec.data(),qsizetype(p->codec.size()));containerName="mp4";bitDepth=8;transparent=p->transparent;
+ emit settingsChanged();if(!playing())renderPreview(true);setStatus("출력 프리셋 적용");
+}
 void Controller::saveDesignPreset(const QUrl& url){
- if(busy()||!url.isLocalFile())return;auto all=settings();QJsonObject data;for(const auto& k:designKeys)data.insert(k,QJsonValue::fromVariant(all.value(k)));
- QJsonObject root{{"schema","prism-design"},{"version",1},{"design",data}};
- QSaveFile file(url.toLocalFile());if(!file.open(QIODevice::WriteOnly)||file.write(QJsonDocument(root).toJson())<0||!file.commit()){setStatus("프리셋 저장 실패");return;}setStatus("디자인 프리셋 저장 완료");
+ if(busy()||!url.isLocalFile())return;
+ QJsonObject root{{"schema","prism-design"},{"version",1},{"design",currentDesign()}};
+ QSaveFile file(url.toLocalFile());auto bytes=QJsonDocument(root).toJson();if(!file.open(QIODevice::WriteOnly)||file.write(bytes)!=bytes.size()||!file.commit()){setStatus("프리셋 저장 실패");return;}setStatus("디자인 프리셋 저장 완료");
 }
 void Controller::loadDesignPreset(const QUrl& url){
  if(busy()||!url.isLocalFile())return;QFile file(url.toLocalFile());
  if(!file.open(QIODevice::ReadOnly)||file.size()>256*1024){setStatus("프리셋 읽기 실패");return;}
  QJsonParseError error;auto root=QJsonDocument::fromJson(file.readAll(),&error).object();
  if(error.error!=QJsonParseError::NoError||root.value("schema").toString()!="prism-design"||root.value("version").toInt()!=1||!root.value("design").isObject()){setStatus("프리셋 형식 오류");return;}
- auto data=root.value("design").toObject();auto existing=settings();
- // Validate known fields against existing value types before applying; never import audio/export/timeline.
- for(const auto& k:designKeys){if(!data.contains(k))continue;auto target=QJsonValue::fromVariant(existing.value(k)),value=data.value(k);
-  if(value.type()!=target.type()||(value.isString()&&!QColor(value.toString()).isValid())){setStatus("프리셋 값 오류: "+k);return;}}
- loadingProject=true;for(const auto& k:designKeys)if(data.contains(k))setValue(k,data.value(k).toVariant());loadingProject=false;
- emit settingsChanged();if(!playing())renderPreview(true);setStatus("디자인 프리셋 불러오기 완료");
+ if(applyDesignData(root.value("design").toObject()))setStatus("디자인 프리셋 불러오기 완료");
 }
 void Controller::setRoute(int i,int source,double strength){if(busy()||i<0||i>=8||source<0||source>6)return;config.graph[i]={static_cast<prism::Source>(source-1),float(number(strength,0,0,100)/100)};emit routesChanged();emit nodesChanged();if(!playing())renderPreview(true);}
 void Controller::resetRoutes(){if(busy())return;config.graph=prism::Settings{}.graph;emit routesChanged();emit nodesChanged();renderPreview(true);}
@@ -327,20 +389,29 @@ void Controller::autosave(){if(!dirty_||autosaved_||recoveryPending_)return;auto
 void Controller::discardRecovery(){if(busy())return;clearRecoveryFile();setStatus(recoveryPending_?"복구 파일 삭제 실패":"복구 파일 삭제 완료");}
 void Controller::recoverProject(){if(!busy()&&recoveryPending_)readProject(recoveryPath(),true);}
 void Controller::loadRecent(int index){if(index>=0&&index<recent_.size())loadProject(QUrl::fromLocalFile(recent_[index]));}
-void Controller::saveProject(const QUrl& url){if(busy()||!url.isLocalFile())return;auto path=url.toLocalFile();if(QFileInfo(path).absoluteFilePath()==QFileInfo(recoveryPath()).absoluteFilePath()){setStatus("자동 저장 파일은 직접 덮어쓸 수 없습니다.");return;}if(!writeProject(path,projectDocument())){setStatus("프로젝트 저장 실패");return;}dirty_=false;if(!recoveryPending_)clearRecoveryFile();rememberProject(path);setStatus("프로젝트 저장 완료 (음원 별도)");}
+bool Controller::discardChangesForClose(){
+ if(busy())return false;
+ // A pre-existing, unclaimed recovery belongs to a different session.
+ if(!recoveryPending_){clearRecoveryFile();if(recoveryPending_){recoveryPending_=false;emit sessionChanged();setStatus("자동 저장본 삭제 실패 · 다시 시도하세요.");return false;}}
+ dirty_=false;autosaved_=false;emit sessionChanged();return true;
+}
+bool Controller::saveCurrentProject(){if(busy()||projectPath_.isEmpty())return false;return saveProject(QUrl::fromLocalFile(projectPath_));}
+bool Controller::saveProject(const QUrl& url){if(busy()||!url.isLocalFile())return false;auto path=url.toLocalFile();if(QFileInfo(path).absoluteFilePath()==QFileInfo(recoveryPath()).absoluteFilePath()){setStatus("자동 저장 파일은 직접 덮어쓸 수 없습니다.");return false;}if(!writeProject(path,projectDocument())){setStatus("프로젝트 저장 실패");return false;}projectPath_=QFileInfo(path).absoluteFilePath();dirty_=false;if(!recoveryPending_)clearRecoveryFile();rememberProject(path);setStatus("프로젝트 저장 완료 (음원 별도)");return true;}
 void Controller::loadProject(const QUrl& url){if(!busy()&&url.isLocalFile())readProject(url.toLocalFile(),false);}
 bool Controller::readProject(const QString& path,bool recovery){QFile file(path);if(!file.open(QIODevice::ReadOnly)||file.size()>65*1024*1024){setStatus("프로젝트를 열 수 없습니다.");return false;}QJsonParseError error;auto root=QJsonDocument::fromJson(file.readAll(),&error).object();file.close();if(error.error!=QJsonParseError::NoError||root.value("schema").toString()!="prism-spectrum"||(root.value("version").toInt()!=2&&root.value("version").toInt()!=3&&root.value("version").toInt()!=4&&root.value("version").toInt()!=5&&root.value("version").toInt()!=6&&root.value("version").toInt()!=7&&root.value("version").toInt()!=8)||!root.value("settings").isObject()||!root.value("graph").isObject()){setStatus("Spectrum JSON 형식 오류");return false;}
  // Batch update without rendering each control.
  auto s=root.value("settings").toObject().toVariantMap();auto previous=player.playbackState();player.pause();loadingProject=true;
  auto recoverySource=recovery?root.value("recoveryAudioPath").toString():QString();
  if(recovery&&recoverySource!=audioPath){player.stop();player.setSource(QUrl());samples.reset();waveEnvelope.clear();previewEngine.clearAudioCache();audioPath.clear();audioName_.clear();beatAnalysis={};beatReady=false;emit mediaChanged();emit waveformChanged();emit beatChanged();}
- codecName="h264";containerName="mp4";bitDepth=8;transparent=false;config.enhanced=root.value("version").toInt()>=6;config.autoGain=true;config.attackMs=35;config.releaseMs=180;config.noiseFloor=-80;config.spectralTilt=2;prism::Settings defaults;
- config.colorMode=defaults.colorMode;config.gradientMid=defaults.gradientMid;config.gradientAngle=defaults.gradientAngle;config.barWidth=defaults.barWidth;config.barGap=defaults.barGap;config.barCap=defaults.barCap;config.barDirection=defaults.barDirection;config.backgroundMode=defaults.backgroundMode;config.backgroundIntensity=defaults.backgroundIntensity;config.backgroundSpeed=defaults.backgroundSpeed;config.middle=defaults.middle;config.particleMode=defaults.particleMode;config.particleLife=defaults.particleLife;config.particleSize=defaults.particleSize;config.motionZoom=defaults.motionZoom;config.motionShake=defaults.motionShake;config.motionSpin=defaults.motionSpin;config.echoAmount=defaults.echoAmount;config.echoMs=defaults.echoMs;config.glitchAmount=defaults.glitchAmount;
+ config=prism::Settings{};config.enhanced=root.value("version").toInt()>=6;
+ config.opticalHalo=0;config.prismaticCore=0;config.particleDepth=0;config.echoTint=0;
+ resolution="1920x1080";encoder="auto";codecName="h264";containerName="mp4";bitDepth=8;transparent=false;fps=30;quality=12;clipStart=0;clipEnd=-1;
+ graphics=QCoreApplication::arguments().contains("--smoke-test")?"cpu":"auto";
  for(auto it=s.begin();it!=s.end();++it){if(it.key()=="style"){auto idx=styles.indexOf(it.value().toString());if(idx>=0)config.style=static_cast<prism::Style>(idx);}else if(it.key()!="uiTheme")setValue(it.key(),it.value());}
  auto graph=root.value("graph").toObject();for(int i=0;i<8;i++){auto item=graph.value(effectNames[i]).toObject();if(!item.contains("source")||!item.value("strength").isDouble())continue;auto src=item.value("source");int j=src.isNull()?-1:sourceNames.indexOf(src.toString());if(j<0&&!src.isNull())continue;config.graph[i]={static_cast<prism::Source>(j),float(number(item.value("strength").toVariant(),0,0,100)/100)};}
  timeline=readTimeline(root.value("layers").toArray());history.reset(timeline);emit historyChanged();layout=readNodes(root.value("nodeLayout").toArray());previewEngine.reset();auto images=root.value("images").toObject();background=decodeImage(images.value("background"));artwork=decodeImage(images.value("art"));preserveProject=!loaded();emit settingsChanged();emit routesChanged();emit nodesChanged();emit layersChanged();loadingProject=false;
- if(recovery){recoveryPending_=false;dirty_=true;autosaved_=true;emit sessionChanged();if(!recoverySource.isEmpty()&&QFileInfo(recoverySource).isFile()&&recoverySource!=audioPath){preserveProject=true;loadAudio(QUrl::fromLocalFile(recoverySource));}else{setStatus("프로젝트 복구 완료 · 필요하면 음원을 다시 연결하세요.");}renderPreview(true);}
- else{dirty_=false;if(!recoveryPending_)clearRecoveryFile();rememberProject(path);renderPreview(true);if(previous==QMediaPlayer::PlayingState)player.play();setStatus("프로젝트 불러오기 완료");}return true;
+ if(recovery){projectPath_.clear();recoveryPending_=false;dirty_=true;autosaved_=true;emit sessionChanged();if(!recoverySource.isEmpty()&&QFileInfo(recoverySource).isFile()&&recoverySource!=audioPath){preserveProject=true;loadAudio(QUrl::fromLocalFile(recoverySource));}else{setStatus("프로젝트 복구 완료 · 필요하면 음원을 다시 연결하세요.");}renderPreview(true);}
+ else{projectPath_=QFileInfo(path).absoluteFilePath();dirty_=false;if(!recoveryPending_)clearRecoveryFile();rememberProject(path);renderPreview(true);if(previous==QMediaPlayer::PlayingState)player.play();setStatus("프로젝트 불러오기 완료");}return true;
 }
 void Controller::cancel(){if(beatAnalyzing){abortBeat=true;setStatus("비트 분석 취소 중…");}if(decodeActive){decoder.kill();setStatus("디코딩 취소 중…");}if(rendering){abortRender=true;setStatus("렌더링 취소 중…");}}
 void Controller::finishExport(QString message,bool ok){rendering=false;progress_=ok?100:0;setStatus(std::move(message));}
@@ -348,6 +419,7 @@ void Controller::exportVideo(const QUrl& url){
  if(busy()||worker||!loaded()||!url.isLocalFile())return;using namespace prism::encoding;
  const auto selectedCodec=codec(codecName.toStdString());const auto selectedContainer=effectiveContainer(selectedCodec,container(containerName.toStdString()));
  const bool sequence=selectedCodec==Codec::PNG,alpha=transparent&&alphaCapable(selectedCodec);
+ if(!sequence&&!QFileInfo(audioPath).isFile()){setStatus("원본 음원이 이동 또는 삭제되었습니다. 다시 연결하세요.");return;}
  const int depth=depthSelectable(selectedCodec)?bitDepth:8;
  QString dest=url.toLocalFile(),ext=toQString(extension(selectedContainer));
  if(sequence){
@@ -363,6 +435,7 @@ void Controller::exportVideo(const QUrl& url){
   auto finish=[this](QString msg,bool success){QMetaObject::invokeMethod(this,[this,msg=std::move(msg),success]{finishExport(msg,success);},Qt::QueuedConnection);};
   try{
   using namespace prism::encoding;
+  const auto exportStarted=std::chrono::steady_clock::now();
   const auto options=candidates(selectedCodec,prism::encoding::mode(mode.toStdString()),q);
   auto makeArgs=[](const std::vector<std::string>& list){QStringList result;for(const auto& arg:list)result.append(toQString(arg));return result;};
   const QString label=toQString(codecLabel(selectedCodec))+(depthSelectable(selectedCodec)&&depth==10?" · 10-bit":"")+(alpha?" · Alpha":"");
@@ -381,20 +454,58 @@ void Controller::exportVideo(const QUrl& url){
      if(!directTmp.isValid())throw std::runtime_error("Cannot create native export directory");
      const QString elementary=directTmp.filePath("video."+toQString(directDemuxer(selectedCodec)));
      const QString output=directTmp.filePath("video"+ext);
-     const int frames=int(std::ceil((end-start)*rate));
+     const int frames=prism::exporting::frameCount(start,end,rate);
      auto started=std::chrono::steady_clock::now();
-     QString adapter;
+     QString adapter;double renderTotal=0,encodeTotal=0;std::uint64_t compressedBytes=0;
+     // Verify stream-copy framing and mux support on the first two packets,
+     // before committing to a long render. Final mux must report exact count.
+     auto checkedMux=[&](QStringList arguments,const QString& file,int expected){
+      QProcess mux;mux.setProcessChannelMode(QProcess::SeparateChannels);
+      DirectMuxProgress stats;QByteArray diag;
+      arguments.prepend("pipe:1");arguments.prepend("-progress");arguments.prepend("-nostats");
+      mux.start(ffmpeg(),arguments);if(!mux.waitForStarted(5000))throw std::runtime_error("FFmpeg mux start failed");
+      auto consume=[&]{
+       const auto log=mux.readAllStandardOutput();stats.feed({log.constData(),static_cast<std::size_t>(log.size())});
+       diag+=mux.readAllStandardError();if(diag.size()>4000)diag=diag.right(4000);
+       return !log.isEmpty();
+      };
+      auto activity=std::chrono::steady_clock::now();
+      while(mux.state()!=QProcess::NotRunning&&!abortRender){
+       mux.waitForFinished(250);
+       if(consume())activity=std::chrono::steady_clock::now();
+       if(std::chrono::steady_clock::now()-activity>std::chrono::seconds(30)){mux.kill();mux.waitForFinished(3000);throw std::runtime_error("Native mux timeout");}
+      }
+      if(abortRender){mux.kill();mux.waitForFinished(3000);return false;}
+      consume();
+      if(mux.exitStatus()!=QProcess::NormalExit||mux.exitCode()!=0||QFileInfo(file).size()<100||!stats.complete(expected))
+       throw std::runtime_error(("Native mux/frame count failed: "+QString::fromUtf8(diag).right(220)).toStdString());
+      return true;
+     };
      {
       prism::gpu::DirectEncoder native(request);adapter=QString::fromStdString(native.adapter());
       QFile packets(elementary);if(!packets.open(QIODevice::WriteOnly))throw std::runtime_error("Cannot open compressed stream");
       prism::LayeredEngine engine;
+      const int probeFrames=std::min(2,frames);QByteArray prefix;
       for(int i=0;i<frames&&!abortRender;i++){
        auto scene=engine.frame(p,projectTimeline,*pcm,start+i/double(rate),w,h);
        auto data=native.encode(scene);
        if(data.empty()||packets.write(reinterpret_cast<const char*>(data.data()),qsizetype(data.size()))!=qsizetype(data.size()))throw std::runtime_error("Compressed stream write failed");
+       const auto timing=native.timings();renderTotal+=timing.renderMs;encodeTotal+=timing.encodeMs;compressedBytes+=timing.bytes;
+       if(i<probeFrames){
+        prefix.append(reinterpret_cast<const char*>(data.data()),qsizetype(data.size()));
+        if(i+1==probeFrames){
+         const auto prefixPath=directTmp.filePath("prefix."+toQString(directDemuxer(selectedCodec))),testOutput=directTmp.filePath("prefix"+ext);
+         QFile probeFile(prefixPath);if(!probeFile.open(QIODevice::WriteOnly)||probeFile.write(prefix)!=prefix.size()||!probeFile.flush())throw std::runtime_error("Native mux probe write failed");
+         probeFile.close();prefix.clear();prefix.squeeze();
+         QStringList probeArgs={"-hide_banner","-loglevel","error","-y"};
+         probeArgs+=makeArgs(directInputArgs(selectedCodec,rate));probeArgs<< "-i" << prefixPath << "-map" << "0:v:0" << "-an";
+         probeArgs+=makeArgs(directMuxArgs(selectedContainer,selectedCodec));probeArgs<<testOutput;
+         if(!checkedMux(probeArgs,testOutput,probeFrames)){finish("렌더링 취소됨",false);return;}
+        }
+       }
        if(i%std::max(1,rate/4)==0||i+1==frames){
         double elapsed=std::chrono::duration<double>(std::chrono::steady_clock::now()-started).count();
-        report(95.*(i+1)/frames,QString("Native NVENC · %1/%2 · %3 fps · %4").arg(i+1).arg(frames).arg((i+1)/std::max(.001,elapsed),0,'f',1).arg(adapter));
+        report(95.*(i+1)/frames,QString("Native NVENC · %1/%2 · %3 fps · %4 · Render %5 ms · Encode %6 ms").arg(i+1).arg(frames).arg((i+1)/std::max(.001,elapsed),0,'f',1).arg(adapter).arg(renderTotal/(i+1),0,'f',1).arg(encodeTotal/(i+1),0,'f',1));
        }
       }
       if(abortRender){finish("렌더링 취소됨",false);return;}
@@ -404,16 +515,14 @@ void Controller::exportVideo(const QUrl& url){
      // Only the encoded elementary stream is read by FFmpeg. It does not
      // re-encode video; it encodes audio and muxes into the chosen container.
      report(96,"Native NVENC · 오디오 및 컨테이너 합성");
-     QProcess mux;mux.setProcessChannelMode(QProcess::SeparateChannels);
-     QStringList ma={"-hide_banner","-loglevel","error","-y","-fflags","+genpts","-r",QString::number(rate),"-f",toQString(directDemuxer(selectedCodec)),"-i",elementary,
-       "-ss",QString::number(start,'f',6),"-i",path,"-map","0:v:0","-map","1:a:0","-t",QString::number(end-start,'f',6)};
+     QStringList ma={"-hide_banner","-loglevel","error","-y"};
+     ma+=makeArgs(directInputArgs(selectedCodec,rate));
+     ma+=QStringList{"-i",elementary,"-ss",QString::number(start,'f',6),"-t",QString::number(end-start,'f',6),"-i",path,"-map","0:v:0","-map","1:a:0"};
      ma+=makeArgs(directMuxArgs(selectedContainer,selectedCodec));ma<<output;
-     mux.start(ffmpeg(),ma);if(!mux.waitForStarted(5000))throw std::runtime_error("FFmpeg mux start failed");
-     QByteArray diag;while(mux.state()!=QProcess::NotRunning&&!abortRender){mux.waitForFinished(250);diag+=mux.readAllStandardError();if(diag.size()>4000)diag=diag.right(4000);}
-     if(abortRender){mux.kill();mux.waitForFinished(3000);finish("렌더링 취소됨",false);return;}
-     if(mux.exitStatus()!=QProcess::NormalExit||mux.exitCode()!=0||QFileInfo(output).size()<100)throw std::runtime_error(("Native mux failed: "+QString::fromUtf8(diag+mux.readAllStandardError()).right(220)).toStdString());
+     if(!checkedMux(ma,output,frames)){finish("렌더링 취소됨",false);return;}
+     if(abortRender){finish("렌더링 취소됨",false);return;}
      if(!QFile::rename(output,dest)){finish("출력 파일 저장 실패",false);return;}
-     finish("Native NVENC 영상 완료 · "+adapter+" · "+label,true);return;
+     finish("Native NVENC 영상 완료 · "+adapter+" · "+label+QString(" · %1 frames · Render %2 ms · Encode %3 ms · %4 MB · 전체 %5초").arg(frames).arg(renderTotal/frames,0,'f',1).arg(encodeTotal/frames,0,'f',1).arg(compressedBytes/1e6,0,'f',1).arg(std::chrono::duration<double>(std::chrono::steady_clock::now()-exportStarted).count(),0,'f',1),true);return;
     }catch(const std::exception& e){directFallback=QString::fromUtf8(e.what());}
    }
    if(abortRender){finish("렌더링 취소됨",false);return;}
@@ -447,13 +556,19 @@ void Controller::exportVideo(const QUrl& url){
   QTemporaryDir tmp(QFileInfo(dest).absolutePath()+"/.prism-XXXXXX");
   if(!tmp.isValid()){finish("출력 폴더에 파일을 만들 수 없습니다.",false);return;}
   const QString temp=tmp.filePath(sequence?"frame_%06d.png":"video"+ext);
-  const int count=int(std::ceil((end-start)*rate));
+  const int count=prism::exporting::frameCount(start,end,rate);
   QProcess enc;enc.setProcessChannelMode(QProcess::SeparateChannels);
-  QStringList args={"-hide_banner","-loglevel","error","-y","-f","rawvideo","-pixel_format","rgba","-video_size",QString::number(w)+"x"+QString::number(h),"-framerate",QString::number(rate),"-i","pipe:0"};
-  if(!sequence)args+=QStringList{"-ss",QString::number(start,'f',6),"-i",path,"-map","0:v:0","-map","1:a:0","-t",QString::number(end-start,'f',6)};
+  QStringList args={"-hide_banner","-loglevel","error","-y","-nostats","-progress","pipe:1","-f","rawvideo","-pixel_format","rgba","-video_size",QString::number(w)+"x"+QString::number(h),"-framerate",QString::number(rate),"-i","pipe:0"};
+  if(!sequence)args+=QStringList{"-ss",QString::number(start,'f',6),"-t",QString::number(end-start,'f',6),"-i",path,"-map","0:v:0","-map","1:a:0"};
   args+=makeArgs(outputArgs(selectedCodec,selectedContainer,chosen,depth,alpha));if(sequence)args+=QStringList{"-frames:v",QString::number(count)};args<<temp;
   enc.start(ffmpeg(),args);if(!enc.waitForStarted(5000)){finish("FFmpeg 실행 실패",false);return;}
   using Clock=std::chrono::steady_clock;
+  const bool baseline=qEnvironmentVariableIntValue("NECTRA_SPECTRUM_EXPORT_BASELINE")==1;
+  const bool staged=baseline||qEnvironmentVariableIntValue("NECTRA_SPECTRUM_EXPORT_V25")==1;
+  auto nanos=[](Clock::time_point t){return std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now()-t).count();};
+  std::atomic<std::uint64_t> dspNs{0},renderNs{0},generated{0},pushNs{0};
+  std::uint64_t pipeNs=0,popNs=0;
+  auto profile=[&](int sent){const auto n=std::max<std::uint64_t>(1,generated.load());return QString(" · DSP %1 ms · 합성/GPU %2 ms · PIPE %3 ms · 큐 대기 R/E %4/%5 ms").arg(double(dspNs.load())/1e6/n,0,'f',1).arg(double(renderNs.load())/1e6/n,0,'f',1).arg(double(pipeNs)/1e6/std::max(1,sent),0,'f',1).arg(double(pushNs.load())/1e6/n,0,'f',1).arg(double(popNs)/1e6/std::max(1,sent),0,'f',1);};
   struct Packet {int index=0;QImage image;QString renderer;};
   const size_t capacity=prism::frameQueueCapacity(static_cast<size_t>(w)*h*4);
   prism::FrameQueue<Packet> queue(capacity);
@@ -461,21 +576,40 @@ void Controller::exportVideo(const QUrl& url){
   const auto begun=Clock::now();
   std::jthread producer([&]{
    try{
-    prism::LayeredEngine engine;QtRenderer outputRenderer;
+    prism::LayeredEngine engine;QtRenderer outputRenderer;outputRenderer.enableExportCache(!baseline);
     const bool forceSync=qEnvironmentVariableIntValue("PRISM_GPU_SYNC")==1;
     for(int i=0;i<count&&!abortRender;){
      const unsigned batchDepth=forceSync?1:outputRenderer.preferredDepth(w,h,gpuMode);
+     const auto analysisStart=Clock::now();
      std::vector<prism::Scene> scenes;scenes.reserve(batchDepth);
      for(unsigned j=0;j<batchDepth&&i+int(j)<count&&!abortRender;++j)
       scenes.push_back(engine.frame(p,projectTimeline,*pcm,start+(i+j)/double(rate),w,h));
      if(abortRender)break;
-     auto images=outputRenderer.renderBatch(scenes,p,bg,art,gpuMode,alpha);
-     if(images.size()!=scenes.size())throw std::runtime_error("GPU batch frame count mismatch");
-     bool stopped=false;
-     for(auto& img:images){
+     dspNs.fetch_add(nanos(analysisStart));
+     auto publish=[&](QImage img,QString renderer){
       if(img.isNull()||img.width()!=w||img.height()!=h||img.format()!=QImage::Format_RGBA8888||img.bytesPerLine()!=w*4)throw std::runtime_error("Invalid RGBA frame");
-      if(!queue.push(Packet{i,std::move(img),outputRenderer.status()},abortRender)){stopped=true;break;}
-      ++i;
+      const auto waitStart=Clock::now();
+      const bool ok=queue.push(Packet{i,std::move(img),std::move(renderer)},abortRender);
+      pushNs.fetch_add(nanos(waitStart));
+      if(ok)++i;
+      return ok;
+     };
+     bool stopped=false;
+     if(staged){
+      const auto renderStart=Clock::now();
+      auto images=outputRenderer.renderBatch(scenes,p,bg,art,gpuMode,alpha);
+      renderNs.fetch_add(nanos(renderStart));generated.fetch_add(images.size());
+      if(images.size()!=scenes.size())throw std::runtime_error("GPU batch frame count mismatch");
+      for(auto& img:images)if(!publish(std::move(img),outputRenderer.status())){stopped=true;break;}
+     }else{
+      auto renderStart=Clock::now();
+      const int before=i;
+      stopped=!outputRenderer.streamBatch(scenes,p,bg,art,gpuMode,alpha,[&](QImage img,QString renderer){
+       renderNs.fetch_add(nanos(renderStart));generated.fetch_add(1);
+       const bool ok=publish(std::move(img),std::move(renderer));
+       renderStart=Clock::now();return ok;
+      });
+      if(!stopped&&i-before!=int(scenes.size()))throw std::runtime_error("GPU stream frame count mismatch");
      }
      if(stopped)break;
     }
@@ -486,32 +620,48 @@ void Controller::exportVideo(const QUrl& url){
   });
   // Cancel before jthread joins even if a consumer operation throws.
   struct QueueGuard {prism::FrameQueue<Packet>& q;~QueueGuard(){q.cancel();}} guard{queue};
-  auto readDiagnostics=[&]{err+=enc.readAllStandardError();if(err.size()>4000)err=err.right(4000);};
+  DirectMuxProgress encodedProgress;
+  auto readDiagnostics=[&]{
+   auto out=enc.readAllStandardOutput();encodedProgress.feed({out.constData(),static_cast<std::size_t>(out.size())});
+   err+=enc.readAllStandardError();if(err.size()>4000)err=err.right(4000);
+   return !out.isEmpty();
+  };
   int sent=0;Packet packet;
   try{
-   while(queue.pop(packet,abortRender)){
+   for(;;){
+    const auto waitStart=Clock::now();
+    const bool available=queue.pop(packet,abortRender);
+    popNs+=nanos(waitStart);
+    if(!available)break;
     if(packet.index!=sent||enc.state()==QProcess::NotRunning){error="FFmpeg 프레임 순서 또는 인코딩 오류";break;}
     const char* data=reinterpret_cast<const char*>(packet.image.constBits());
     const qsizetype bytes=packet.image.sizeInBytes();qsizetype offset=0;
-    auto lastProgress=Clock::now();
-    while(offset<bytes&&!abortRender){
-     const auto written=enc.write(data+offset,std::min<qsizetype>(bytes-offset,1024*1024));
-     if(written<0){error="프레임 전송 실패";break;}
-     if(written>0){offset+=written;lastProgress=Clock::now();}
-     while(enc.bytesToWrite()>0&&!abortRender){
-      auto before=enc.bytesToWrite();enc.waitForBytesWritten(250);readDiagnostics();
-      if(enc.bytesToWrite()<before)lastProgress=Clock::now();
-      if(enc.state()==QProcess::NotRunning){error="FFmpeg 출력 종료";break;}
-      if(Clock::now()-lastProgress>std::chrono::seconds(30)){error="FFmpeg 전송 시간 초과";break;}
+    const auto pipeStart=Clock::now();
+    auto lastProgress=pipeStart;
+    // Feed a bounded window rather than synchronously draining every 1 MiB.
+    // Drain the frame completely before releasing its QImage or counting it.
+    while((offset<bytes||enc.bytesToWrite()>0)&&!abortRender){
+     if(enc.state()==QProcess::NotRunning){error="FFmpeg 출력 종료";break;}
+     const auto pending=std::max<qsizetype>(0,enc.bytesToWrite());
+     const auto remaining=static_cast<std::size_t>(bytes-offset);
+     const auto allowed=baseline?(pending==0?std::min<std::size_t>(remaining,1024*1024):0):prism::exporting::writeAllowance(remaining,static_cast<std::size_t>(pending));
+     if(allowed){
+      const auto written=enc.write(data+offset,static_cast<qsizetype>(allowed));
+      if(written<0){error="프레임 전송 실패";break;}
+      if(written>0){offset+=written;lastProgress=Clock::now();continue;}
      }
-     if(!error.isEmpty())break;
-     if(written==0){enc.waitForBytesWritten(50);if(Clock::now()-lastProgress>std::chrono::seconds(30)){error="FFmpeg 전송 시간 초과";break;}}
+     const auto before=enc.bytesToWrite();
+     if(before>0)enc.waitForBytesWritten(250);else{enc.waitForBytesWritten(50);QThread::msleep(5);}readDiagnostics();
+     if(enc.bytesToWrite()<before)lastProgress=Clock::now();
+     if(enc.state()==QProcess::NotRunning){error="FFmpeg 출력 종료";break;}
+     if(Clock::now()-lastProgress>std::chrono::seconds(30)){error="FFmpeg 전송 시간 초과";break;}
     }
+    pipeNs+=nanos(pipeStart);
     if(abortRender||!error.isEmpty())break;
-    ++sent;lastRenderer=packet.renderer;
+    readDiagnostics();++sent;lastRenderer=packet.renderer;
     if(sent%std::max(1,rate/4)==0||sent==count){
      double elapsed=std::chrono::duration<double>(Clock::now()-begun).count(),speed=sent/std::max(.001,elapsed);
-     report(100.*sent/count,QString("%1 / %2 · %3 fps · ETA %4초 · %5").arg(sent).arg(count).arg(speed,0,'f',1).arg((count-sent)/speed,0,'f',0).arg(actual)+" · "+lastRenderer);
+     report(95.*sent/count,QString("%1 / %2 · %3 fps · ETA %4초 · %5").arg(sent).arg(count).arg(speed,0,'f',1).arg((count-sent)/speed,0,'f',0).arg(actual)+" · "+lastRenderer+profile(sent));
     }
    }
   }catch(const std::exception& e){error=QString::fromUtf8(e.what());}catch(...){error="Unknown encoder error";}
@@ -519,21 +669,35 @@ void Controller::exportVideo(const QUrl& url){
   if(error.isEmpty()&&!producerError.isEmpty())error=producerError;
   if(error.isEmpty()&&sent!=count&&!abortRender)error="출력 프레임 수 불일치";
   const double exportSeconds=std::chrono::duration<double>(Clock::now()-begun).count();
-  const QString throughput=QString(" · %1 fps (전송) · 큐 %2/%3").arg(sent/std::max(.001,exportSeconds),0,'f',1).arg(qulonglong(queue.highWater())).arg(qulonglong(capacity));
+  const QString throughput=QString(" · %1 fps (전송) · 큐 %2/%3").arg(sent/std::max(.001,exportSeconds),0,'f',1).arg(qulonglong(queue.highWater())).arg(qulonglong(capacity))+profile(sent)+(baseline?" · Baseline":staged?" · v0.25 staged":" · Streaming");
   if(abortRender||!error.isEmpty()){enc.kill();enc.waitForFinished(3000);finish(abortRender?"렌더링 취소됨":error+" "+QString::fromUtf8(err+enc.readAllStandardError()).right(200),false);return;}
-  enc.closeWriteChannel();while(enc.state()!=QProcess::NotRunning&&!abortRender){enc.waitForFinished(500);readDiagnostics();}if(abortRender){enc.kill();enc.waitForFinished(3000);finish("렌더링 취소됨",false);return;}
+  report(96,"인코딩 마무리 · 컨테이너 저장 중");
+  enc.closeWriteChannel();auto lastActivity=Clock::now();
+  while(enc.state()!=QProcess::NotRunning&&!abortRender){
+   enc.waitForFinished(500);if(readDiagnostics())lastActivity=Clock::now();
+   if(enc.state()!=QProcess::NotRunning&&Clock::now()-lastActivity>std::chrono::minutes(2)){
+    enc.kill();enc.waitForFinished(3000);finish("FFmpeg 마무리 시간 초과 (2분간 진행 신호 없음)",false);return;
+   }
+  }
+  if(abortRender){enc.kill();enc.waitForFinished(3000);finish("렌더링 취소됨",false);return;}
+  readDiagnostics();
   if(enc.exitStatus()!=QProcess::NormalExit||enc.exitCode()!=0){finish("인코딩 오류: "+QString::fromUtf8(err+enc.readAllStandardError()).right(220),false);return;}
+  if(!encodedProgress.complete(count)){finish("인코더 최종 프레임 수 불일치",false);return;}
+  const QString elapsed=QString(" · 전체 %1초").arg(std::chrono::duration<double>(Clock::now()-exportStarted).count(),0,'f',1);
   if(sequence){
    const auto frames=QDir(tmp.path()).entryList(QStringList{"frame_*.png"},QDir::Files);
    if(frames.size()!=count||!QFileInfo::exists(tmp.filePath(QString("frame_%1.png").arg(count-1,6,10,QChar('0'))))){finish("PNG 프레임 수 불일치",false);return;}
    QSaveFile manifest(tmp.filePath("sequence.json"));
    QJsonObject metadata{{"schema","prism-sequence"},{"fps",rate},{"width",w},{"height",h},{"frames",count},{"firstFrame",0},{"clipStart",start},{"clipEnd",end},{"transparent",alpha},{"pattern","frame_%06d.png"},{"audioIncluded",false}};
-   if(!manifest.open(QIODevice::WriteOnly)||manifest.write(QJsonDocument(metadata).toJson())<0||!manifest.commit()){finish("시퀀스 메타데이터 저장 실패",false);return;}
+   auto manifestBytes=QJsonDocument(metadata).toJson();
+   if(!manifest.open(QIODevice::WriteOnly)||manifest.write(manifestBytes)!=manifestBytes.size()||!manifest.commit()){finish("시퀀스 메타데이터 저장 실패",false);return;}
+   if(abortRender){finish("렌더링 취소됨",false);return;}
    if(QFileInfo::exists(dest)||!QDir().rename(tmp.path(),dest)){finish("시퀀스 폴더 저장 실패",false);return;}
-   tmp.setAutoRemove(false);finish("PNG 시퀀스 완료 · "+QString::number(count)+" 프레임"+throughput+" · "+dest,true);return;
+   tmp.setAutoRemove(false);finish("PNG 시퀀스 완료 · "+QString::number(count)+" 프레임"+throughput+elapsed+" · "+dest,true);return;
   }
+  if(abortRender){finish("렌더링 취소됨",false);return;}
   if(QFileInfo(temp).size()<100||!QFile::rename(temp,dest)){finish("출력 파일 저장 실패",false);return;}
-  finish("영상 렌더링 완료 · "+actual+" · "+lastRenderer+throughput,true);
+  finish("영상 렌더링 완료 · "+actual+" · "+lastRenderer+throughput+elapsed,true);
   }catch(const std::exception& e){finish("출력 작업 실패: "+QString::fromUtf8(e.what()),false);}
   catch(...){finish("알 수 없는 출력 작업 오류",false);}
  });

@@ -25,6 +25,8 @@
 #include <memory>
 class Controller final: public QObject {
  Q_OBJECT
+ Q_PROPERTY(QString projectPath READ projectPath NOTIFY sessionChanged)
+ Q_PROPERTY(QStringList personalPresets READ personalPresets NOTIFY personalPresetsChanged)
  Q_PROPERTY(bool projectDirty READ projectDirty NOTIFY sessionChanged)
  Q_PROPERTY(bool recoveryAvailable READ recoveryAvailable NOTIFY sessionChanged)
  Q_PROPERTY(QStringList recentProjects READ recentProjects NOTIFY sessionChanged)
@@ -81,6 +83,14 @@ public:
  QVariantList designPresetList()const;
  Q_INVOKABLE void applyDesignPreset(int);
  Q_INVOKABLE void applyMotionPreset(int);
+ Q_INVOKABLE void applyOpticsPreset(int);
+ Q_INVOKABLE bool nativeEncoderAvailable()const;
+ QStringList personalPresets()const;
+ Q_INVOKABLE bool storePersonalPreset(const QString&);
+ Q_INVOKABLE bool applyPersonalPreset(const QString&);
+ Q_INVOKABLE bool renamePersonalPreset(const QString&,const QString&);
+ Q_INVOKABLE bool removePersonalPreset(const QString&);
+ Q_INVOKABLE void applyExportPreset(int);
  Q_INVOKABLE void saveDesignPreset(const QUrl&);
  Q_INVOKABLE void loadDesignPreset(const QUrl&);
  Q_INVOKABLE void setValue(const QString&,const QVariant&);
@@ -107,17 +117,21 @@ public:
  Q_INVOKABLE void seek(double);
  Q_INVOKABLE void setImage(const QString&,const QUrl&);
  Q_INVOKABLE void clearImage(const QString&);
+ QString projectPath()const{return projectPath_;}
+ Q_INVOKABLE bool saveCurrentProject();
+ Q_INVOKABLE bool discardChangesForClose();
  bool projectDirty()const{return dirty_;}
  bool recoveryAvailable()const{return recoveryPending_;}
  QStringList recentProjects()const{return recent_;}
  Q_INVOKABLE void loadRecent(int index);
  Q_INVOKABLE void recoverProject();
  Q_INVOKABLE void discardRecovery();
- Q_INVOKABLE void saveProject(const QUrl&);
+ Q_INVOKABLE bool saveProject(const QUrl&);
  Q_INVOKABLE void loadProject(const QUrl&);
  Q_INVOKABLE void exportVideo(const QUrl&);
  Q_INVOKABLE void cancel();
 signals:
+ void personalPresetsChanged();
  void sessionChanged();void previewChanged();
  void beatChanged();void waveformChanged();void historyChanged();
  void settingsChanged();void routesChanged();void layersChanged();void nodesChanged();void frameChanged();void mediaChanged();void jobChanged();
@@ -134,6 +148,9 @@ private:
  int previewFps_=60,previewFrames_=0;bool previewActive_=false;
  qint64 previewWindow_=0,previewLastTick_=0;double measuredPreviewFps_=0,previewFrameMs_=0,previewRenderSum_=0;
  void previewTick();void resetPreviewMeasurement();
+ QString projectPath_;
+ QJsonObject personalDesigns_;
+ QJsonObject currentDesign()const;bool applyDesignData(const QJsonObject&);bool writePersonalDesigns(const QJsonObject&);
  QTimer autosaveTimer;QStringList recent_;bool dirty_=false,recoveryPending_=false,autosaved_=false;
  QString recoveryPath()const;void markDirty();void autosave();void rememberProject(const QString&);void clearRecoveryFile();
  QJsonObject projectDocument()const;bool writeProject(const QString&,const QJsonObject&)const;bool readProject(const QString&,bool recovery);

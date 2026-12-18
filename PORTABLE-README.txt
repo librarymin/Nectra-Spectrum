@@ -1,4 +1,4 @@
-Nectra Spectrum v0.22.2 — Windows x64 portable
+Nectra Spectrum v1.0.0-RC1 — Windows x64 portable
 ===================================================
 Extract the ENTIRE ZIP before starting NectraSpectrum.exe or Run-Spectrum.bat.
 Keep the Qt DLLs, platform plugins and QML folders alongside the executable.
@@ -25,3 +25,19 @@ source availability before publicly redistributing this package.
 Preview FPS is independent from the export FPS. Select 30 or 60 in the
 preview toolbar. The measured preview FPS counts frames generated, not
 monitor refresh. The app uses the Windows system D3DCompiler_47.dll.
+
+Export performance: v0.23 reuses GPU readback storage and caches static
+backgrounds. Hover over the export status to see timing details. For A/B
+measurement, set NECTRA_SPECTRUM_EXPORT_BASELINE=1 before launching to
+disable the new export optimizations (standard FFmpeg output only).
+
+Render quality: Classic remains the default. Select Cinematic in the Bloom
+inspector for four-sample edge coverage, FP16 GPU Bloom intermediates,
+wider nine-tap blur and ordered dither. Export remains SDR/RGBA8. Cinematic
+may run slower; revert to Classic for compatibility or speed.
+
+Native NVENC (v0.28, experimental): ordinary portable builds use FFmpeg NVENC. A separate native build with -NativeSdkRoot enables the SDK path for opaque 8-bit H.264/HEVC/AV1 with solid background and no text/images. See README.md for optional GitHub workflow and local hardware tests.
+
+Editing workflow (v0.29): save up to 64 personal design presets in the Design inspector. Use Quick output presets in the Export inspector. Ctrl+S saves the current project, Ctrl+Shift+S saves a new copy, Ctrl+O opens a project. Audio stays separate; portable binaries keep existing app settings.
+
+RC1: output is accepted only after FFmpeg reports the expected final frame count. Closing with unsaved edits prompts to save or discard; active jobs must finish or be cancelled first. Windows hardware validation remains pending.
