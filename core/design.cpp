@@ -29,6 +29,12 @@ Color animatedBackground(const Scene& s,float x,float y){
  float distance=std::hypot(x-s.backgroundCenter.x,y-s.backgroundCenter.y)/std::max(1.f,float(std::min(s.width,s.height))*.8f);
  return blend(s.background,s.accent,unit(1-distance)*unit(s.backgroundGlow));
 }
+bool applyOpticsPreset(Settings& p,int i){
+ if(i<0||i>=int(opticsPresets.size()))return false;
+ constexpr float values[][4]={{0,0,0,0},{46,90,42,65},{82,38,95,85},{15,65,25,35}};
+ p.opticalHalo=values[i][0];p.prismaticCore=values[i][1];p.particleDepth=values[i][2];p.echoTint=values[i][3];
+ return true;
+}
 bool applyDesignPreset(Settings& p,int i){
  if(i<0||i>=int(designPresets.size()))return false;
  struct Preset{unsigned a,m,b,bg;int color,cap,dir,bgMode;float width,gap,glow,bloom,background;};

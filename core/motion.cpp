@@ -30,7 +30,7 @@ void MotionState::apply(Scene& scene,const Settings& p,double seconds,size_t spe
  if(echo<=0)history.clear();
  if(zoom==0&&shake==0&&spin==0&&echo==0&&glitch==0)return; // byte-identical legacy geometry
  const float size=float(std::min(scene.width,scene.height));
- const float beat=finite(scene.signals[5],0,1),bass=finite(scene.signals[1],0,1),energy=finite(scene.signals[4],0,1);
+ const float beat=p.enhanced&&p.responseProfile>0?std::max(finite(scene.signals[5],0,1),.65f*finite(scene.transients[0],0,1)):finite(scene.signals[5],0,1),bass=finite(scene.signals[1],0,1),energy=finite(scene.signals[4],0,1);
  if(zoom>0||shake>0||spin!=0){
   const float scale=1+zoom*(.055f*bass+.085f*beat);
   const double angle=std::remainder(seconds*spin*.7,2*std::numbers::pi);
@@ -51,7 +51,15 @@ void MotionState::apply(Scene& scene,const Settings& p,double seconds,size_t spe
   for(const auto& h:history){
    double age=seconds-h.t;if(age<=.001)continue;
    float decay=float(1-age/duration),alpha=echo*.52f*decay*decay;
-   for(auto v:h.geometry){v.color.a*=alpha;v.glow*=.4f;ghosts.push_back(v);}
+   for(auto v:h.geometry){
+    const float tint=unit(p.echoTint)*(1-decay);
+    if(tint>0){
+     v.color.r+= (p.accent.r-v.color.r)*tint;
+     v.color.g+= (p.accent.g-v.color.g)*tint;
+     v.color.b+= (p.accent.b-v.color.b)*tint;
+    }
+    v.color.a*=alpha;v.glow*=.4f;ghosts.push_back(v);
+   }
   }
   const double interval=std::max(.025,duration/4);
   if(history.empty()||seconds-history.back().t>=interval-1e-6){
@@ -62,7 +70,8 @@ void MotionState::apply(Scene& scene,const Settings& p,double seconds,size_t spe
   }
  }else if(spectrumStart==scene.objects.size())history.clear();
  // Brief, local geometry splits near beat transients. No whole-screen flash.
- float amount=glitch*std::max(0.f,(beat-.20f)/.80f)*(.65f+.35f*energy);
+ float glitchBeat=p.enhanced&&p.responseProfile>0?std::max(beat,.65f*finite(scene.transients[2],0,1)):beat;
+ float amount=glitch*std::max(0.f,(glitchBeat-.20f)/.80f)*(.65f+.35f*energy);
  if(amount>.025f&&spectrumStart<scene.objects.size()){
   const auto tick=uint32_t(std::fmod(std::floor(seconds*12),4294967296.0));
   const int band=int(hash(tick)%7);

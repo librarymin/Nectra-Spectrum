@@ -30,12 +30,29 @@ int main(int argc,char**argv){
   using namespace prism;auto scene=fixture();auto instances=gpu::pack(scene);require(instances.size()==scene.objects.size(),"Packing count");require(instances[0].kind==0&&instances[1].kind==2&&instances[2].kind==1&&instances[5].kind==3,"Primitive IDs");
   require(instances[0].toX==105&&instances[0].width==5,"Vertex input layout");
   require(gpu::coverage(instances[2],31.5f,31.5f)==1,"Dot center");require(gpu::coverage(instances[2],1,1)==0,"Transparent outside");require(gpu::coverage(instances[1],90,45)>.8f,"Ring circumference");
+  Scene aa=scene;aa.bloom.quality=1;auto aaLayer=gpu::referenceLayer(aa);require(aaLayer.rgba!=gpu::referenceLayer(scene).rgba,"Subpixel AA changes edge samples");
+  for(size_t i=0;i<aaLayer.rgba.size();i+=4)for(int c=0;c<3;c++)require(aaLayer.rgba[i+c]<=aaLayer.rgba[i+3],"Subpixel premultiplied alpha");
+  require(gpu::cinematicCoverage(instances[2],31.5f,31.5f)==1.f,"Subpixel opaque center");require(gpu::cinematicCoverage(instances[2],1,1)==0.f,"Subpixel exterior");
+  // Borrowed-view copy must respect row padding and reject truncated data.
+  gpu::Layer packed;std::vector<unsigned char> padded(3*256,0xa5);
+  for(int y=0;y<3;++y)for(int x=0;x<20;++x)padded[y*256+x]=static_cast<unsigned char>(y*20+x);
+  gpu::LayerView v{5,3,256,padded};require(v.valid(),"Valid padded view");
+  gpu::copyLayer(v,packed);require(packed.rgba.size()==60,"Tightly packed copy");
+  for(int i=0;i<60;++i)require(packed.rgba[i]==i,"Padding copied into image");
+  require(!gpu::LayerView{5,3,19,padded}.valid(),"Reject short stride");
+  require(!gpu::LayerView{5,3,256,{padded.data(),531}}.valid(),"Reject truncated final row");
+  require(!gpu::LayerView{5,3,0,padded}.valid(),"Reject zero stride");
   auto ref=gpu::referenceLayer(scene);require(ref.rgba.size()==127*95*4,"CPU layer row size");require(pixel(ref,0,0,3)==0,"Background must be transparent");require(pixel(ref,31,31,3)==255,"Fully opaque dot center");require(pixel(ref,31,31,1)>100,"Green foreground");
   Scene bad;bool rejected=false;try{gpu::pack(bad);}catch(const std::invalid_argument&){rejected=true;}require(rejected,"Reject invalid surface");
   Scene empty;empty.width=39;empty.height=21;auto er=gpu::referenceLayer(empty);require(std::all_of(er.rgba.begin(),er.rgba.end(),[](auto x){return x==0;}),"Empty scene transparent");
   std::cout<<"PASS: instance layout, primitive coverage, opaque/transparent alpha, premultiplied reference layer, surface validation\n";
   if(argc>1){std::string mode=argv[1];require(mode=="--warp"||mode=="--hardware","Usage: prism-gpu-test [--warp|--hardware]");gpu::Renderer r(mode=="--warp");std::cout<<"Adapter: "<<r.adapter()<<'\n';compare(ref,r.render(scene));compare(er,r.render(empty));compare(ref,r.render(scene));
  scene.bloom={true,1,.25f,8};auto bloom=gpu::applyBloom(ref,scene.bloom);compare(bloom,r.render(scene));compare(er,r.render(empty));
+ auto high=scene;high.bloom.quality=1;
+ auto refHigh=gpu::referenceLayer(high);
+ compare(gpu::applyBloom(refHigh,high.bloom),r.render(high));
+ high.bloom.enabled=false;compare(refHigh,r.render(high)); // Cinematic AA without Bloom.
+ compare(bloom,r.render(scene)); // FP16 -> RGBA8 switch, same dimensions.
  auto timing=r.timings();std::cout<<"GPU last frame wall="<<timing.wallMs<<" ms, GPU timestamp="<<timing.gpuMs<<" ms\n";
  std::cout<<"PASS: D3D12 render, readback row pitch, resize, clear, reuse and Bloom\n";
  // Distinct scenes catch stale upload/readback/query slots, including empty
@@ -51,15 +68,29 @@ int main(int argc,char**argv){
  try{r.submit(empty);}catch(const std::logic_error&){resize=true;}
  try{r.render(scenes[0]);}catch(const std::logic_error&){sync=true;}
  require(full&&resize&&sync,"Queue contracts");
- size_t next=cap;
+ size_t next=cap;gpu::Layer received;const unsigned char* storage=nullptr;
  for(size_t i=0;i<scenes.size();++i){
-  auto received=r.collect();require(received.rgba==expected[i].rgba,"Synchronous and asynchronous GPU pixels differ");
+  r.collectInto(received);require(received.rgba==expected[i].rgba,"Synchronous and asynchronous GPU pixels differ");
+  if(i==0)storage=received.rgba.data();else require(received.rgba.data()==storage,"Host readback storage reallocated at fixed size");
   if(next<scenes.size())r.submit(scenes[next++]);
  }
  require(!r.pending(),"GPU queue failed to drain");
  bool emptyRejected=false;try{r.collect();}catch(const std::logic_error&){emptyRejected=true;}
  require(emptyRejected,"Collect from empty GPU queue");
- compare(er,r.render(empty));
+ r.submit(empty);r.collectInto(received);compare(er,received);
+ // Mapped readback must match the copied path byte-for-byte, including a
+ // non-aligned width, slot wrap, and per-frame Bloom changes.
+ next=0;
+ for(size_t i=0;i<scenes.size();++i){
+  while(next<scenes.size()&&r.pending()<r.capacity(131,97))r.submit(scenes[next++]);
+  bool called=false;
+  r.collectMapped([&](gpu::LayerView pixels){
+   require(!called&&pixels.valid()&&pixels.stride%256==0,"Mapped view contract");
+   gpu::copyLayer(pixels,received);called=true;
+  });
+  require(called&&received.rgba==expected[i].rgba,"Mapped readback differs");
+ }
+ require(!r.pending(),"Mapped queue drain");
  std::cout<<"PASS: 11 distinct frames, exact sync/async GPU pixels, FIFO wrap, Bloom transitions, queue limits and resize\n";
  }
 #ifndef _WIN32

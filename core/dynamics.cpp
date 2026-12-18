@@ -38,9 +38,32 @@ float boundedPeak(float x){
  // Rational soft knee: retains separation even far above nominal gain.
  return x<=.58f?x:.58f+.415f*(x-.58f)/(x-.58f+.65f);
 }
-void SpectrumDynamics::reset(){levels_.clear();gain_=0;}
+ReactionShape reactionShape(float hz,int profile){
+ if(profile<1||profile>3)return {};
+ static constexpr ReactionShape shapes[3][3]={
+  {{1.f,1.25f},{.70f,1.f},{.45f,.65f}},
+  {{.50f,.90f},{.55f,.65f},{.30f,.45f}},
+  {{1.65f,1.90f},{1.40f,1.65f},{1.10f,1.30f}}
+ };
+ const auto& v=shapes[profile-1];
+ hz=bound(hz,60,8000);
+ int k=hz<800?0:1;float q=k==0?std::log(hz/60)/std::log(800.f/60):std::log(hz/800)/std::log(10.f);
+ return {v[k].attack+(v[k+1].attack-v[k].attack)*q,v[k].release+(v[k+1].release-v[k].release)*q};
+}
+float TransientEnvelope::update(float target,float dt){
+ target=bound(target,0,1);
+ fast_=envelope(fast_,target,dt,8,65);
+ slow_=envelope(slow_,target,dt,95,180);
+ return bound((fast_-slow_-.015f)*4,0,1);
+}
+void SpectrumDynamics::reset(){levels_.clear();transients_.clear();gain_=0;profile_=0;mirror_=true;}
 DynamicsResult SpectrumDynamics::update(std::span<const float> db,int n,bool mirror,float dt,const DynamicsConfig& p,float rmsDb){
  n=std::clamp(n,1,240);if(levels_.size()!=static_cast<size_t>(n)){levels_.assign(n,0);gain_=0;}
+ const int profile=std::clamp(p.responseProfile,0,3);
+ if(profile!=profile_||(profile&&mirror!=mirror_)){reset();levels_.assign(n,0);}
+ profile_=profile;mirror_=mirror;
+ if(profile&&transients_.size()!=static_cast<size_t>(n))transients_.assign(n,{});
+ const float amount=bound(p.transientAmount/100,0,1);
  const float floor=bound(p.noiseFloor,-100,-45),tilt=bound(p.tilt,0,6),sens=std::sqrt(bound(p.sensitivity/95,0,3));
  float logSpan=std::log(15000.f/38),ratio=std::exp(logSpan/(mirror?float(n):float(n)*2));
  std::vector<float> bands(n),active;active.reserve(n);
@@ -69,7 +92,13 @@ DynamicsResult SpectrumDynamics::update(std::span<const float> db,int n,bool mir
   x=std::pow(std::min(x,3.f),2.3f)*sens;
   // Silence is never automatically amplified. Preserve dynamic decays.
   if(rmsDb<=-85)x=0;
-  levels_[i]=envelope(levels_[i],x,dt,p.attackMs,p.releaseMs);
+  if(profile){
+   float q=mirror?1-std::abs(2.f*i/n-1):float(i)/n,hz=38*std::exp(logSpan*q);
+   auto shape=reactionShape(hz,profile);
+   float pulse=transients_[i].update(x,dt);
+   if(x>0)x+=.28f*pulse*amount*std::max(0.f,1-x);
+   levels_[i]=envelope(levels_[i],x,dt,p.attackMs*shape.attack,p.releaseMs*shape.release);
+  }else levels_[i]=envelope(levels_[i],x,dt,p.attackMs,p.releaseMs);
  }
  return {levels_,gain_};
 }
