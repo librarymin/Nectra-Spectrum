@@ -5,7 +5,7 @@ if "%~1"=="" (
  echo Usage: Build-Native-NVENC.cmd "C:\path\to\Video_Codec_SDK_13.x" ["C:\Qt\6.x.x\msvc2022_64"]
  exit /b 1
 )
-if not exist "%~1\Interface\nvEncodeAPI.h" (
+if not exist "%~1\Interface\nvEncodeAPI.h" if not exist "%~1\include\ffnvcodec\nvEncodeAPI.h" if not exist "%~1\nvEncodeAPI.h" (
  echo SDK Interface\nvEncodeAPI.h not found.
  exit /b 1
 )

@@ -1,0 +1,35 @@
+name: Windows native NVENC experimental
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-native:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch pinned NVENC 13.0 interface headers
+        uses: actions/checkout@v4
+        with:
+          repository: FFmpeg/nv-codec-headers
+          ref: n13.0.19.0
+          path: nv-codec-headers
+          persist-credentials: false
+      - name: Install Qt 6.8 LTS
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          modules: qtmultimedia
+      - name: Build native experimental portable
+        shell: pwsh
+        run: ./tools/Build-Portable.ps1 -QtRoot "$env:QT_ROOT_DIR" -NativeSdkRoot "$env:GITHUB_WORKSPACE\nv-codec-headers" -CI
+      - name: Upload native portable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nectra-Spectrum-Native-Experimental-Windows-x64
+          path: dist/Nectra-Spectrum-v*-win64-native-experimental-*.zip
+          if-no-files-found: error

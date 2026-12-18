@@ -2,6 +2,7 @@
 #include "packing.hpp"
 #include "frame_slots.hpp"
 #include <memory>
+#include <functional>
 #include <string>
 #include <cstdint>
 namespace prism::gpu {
@@ -15,7 +16,7 @@ class Renderer {
  struct Impl;
  std::unique_ptr<Impl> impl;
 public:
- explicit Renderer(bool warp=false,unsigned maxFrames=3);
+ explicit Renderer(bool warp=false,unsigned maxFrames=3,std::uint32_t vendor=0);
  ~Renderer();
  Renderer(const Renderer&)=delete;
  Renderer& operator=(const Renderer&)=delete;
@@ -23,6 +24,11 @@ public:
  // Resize requires draining the FIFO; sync render requires no pending frames.
  void submit(const Scene&);
  Layer collect();
+ // Reuse caller-owned host storage when dimensions are unchanged.
+ void collectInto(Layer&);
+ // Fence-complete borrowed pixels, valid ONLY during the synchronous callback.
+ // Callback must not re-enter the renderer or retain the view.
+ void collectMapped(const std::function<void(LayerView)>&);
  unsigned pending()const;
  unsigned capacity(int width,int height)const;
  Layer render(const Scene&);

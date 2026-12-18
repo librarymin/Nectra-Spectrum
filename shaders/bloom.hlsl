@@ -6,7 +6,7 @@ cbuffer BloomConstants : register(b0) {
  float2 stepUV;
  float threshold;
  float gain;
- float mode; // 0: bright horizontal + downsample, 1: vertical, 2: composite, 3: opaque output
+ float mode; // 0/1/2 classic, 3 opaque output, 4/5/6 cinematic
  float bgR;
  float bgG;
  float bgB;
@@ -24,14 +24,31 @@ float4 extract(float4 p){
  return p*factor;
 }
 float4 BloomPS(Fullscreen p):SV_TARGET{
- if(mode>2.5){
+ if(mode==3.0){
   float4 fg=sourceTexture.Load(int3(int2(p.position.xy),0));
   return float4(saturate(fg.rgb+float3(bgR,bgG,bgB)*(1-fg.a)),1);
  }
- if(mode>1.5){
+ if(mode==2.0||mode==6.0){
   float4 base=sourceTexture.Sample(linearClamp,p.uv);
   float4 halo=saturate(glowTexture.Sample(linearClamp,p.uv)*gain);
-  return base+halo*(1.0-base.a);
+  float4 result=base+halo*(1.0-base.a);
+  if(mode==6.0 && halo.a>0.0 && base.a<1.0){
+   // A stable 4x4 ordered pattern at the final RGBA8 quantization boundary.
+   const float bayer[16]={0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5};
+   int2 xy=int2(p.position.xy)&int2(3,3);
+   result=saturate(result+(bayer[xy.y*4+xy.x]-7.5)/(16.0*255.0));
+  }
+  return result;
+ }
+ if(mode>=4.0){
+  const float wide[9]={0.035,0.065,0.115,0.17,0.23,0.17,0.115,0.065,0.035};
+  float4 outColor=0;
+  [unroll] for(int j=0;j<9;j++){
+   float4 q=sourceTexture.Sample(linearClamp,p.uv+float(j-4)*stepUV);
+   if(mode==4.0)q=extract(q);
+   outColor+=q*wide[j];
+  }
+  return outColor;
  }
  const float weights[5]={0.06,0.24,0.4,0.24,0.06};
  float4 result=0;

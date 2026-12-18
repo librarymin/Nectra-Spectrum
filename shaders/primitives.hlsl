@@ -1,6 +1,6 @@
 // One instanced quad covers each line capsule, dot or ring. All coordinates
 // are in output pixels. Render target is transparent RGBA8 premultiplied.
-cbuffer Surface : register(b0) { float2 viewportSize; }
+cbuffer Surface : register(b0) { float2 viewportSize; float cinematic; }
 struct VertexInput {
  float2 fromPoint : FROMPOINT;
  float2 toPoint : TOPOINT;
@@ -31,10 +31,10 @@ PixelInput VSMain(VertexInput v, uint vertexId : SV_VertexID) {
  o.fromPoint=v.fromPoint;o.toPoint=v.toPoint;o.parameters=v.parameters;o.color=v.color;
  return o;
 }
-float4 PSMain(PixelInput p) : SV_TARGET {
+float coverageAt(PixelInput p,float2 offset,bool highQuality) {
  float kind=p.parameters.w;
  float halfWidth=(kind==1.0)?p.parameters.x:p.parameters.y*0.5;
- float2 d=p.position.xy-p.fromPoint;
+ float2 d=p.position.xy+offset-p.fromPoint;
  if(kind==0.0) {
   float2 v=p.toPoint-p.fromPoint;
   float l=dot(v,v);
@@ -50,11 +50,18 @@ float4 PSMain(PixelInput p) : SV_TARGET {
   dist=halfWidth+length(max(q,0.0))+min(max(q.x,q.y),0.0);
  }
  if(kind==2.0)dist=abs(dist-p.parameters.x);
- float a=saturate(halfWidth+0.5-dist);
+ float a=highQuality?saturate((halfWidth+0.25-dist)*2.0):saturate(halfWidth+0.5-dist);
  if(p.parameters.z>0.0 && dist>=halfWidth) {
   float t=saturate(1.0-(dist-halfWidth)/p.parameters.z);
   a=max(a,t*t*0.23);
  }
  a*=p.color.a;
+ return a;
+}
+float4 PSMain(PixelInput p) : SV_TARGET {
+ float a;
+ if(cinematic>0.5){
+  a=0.25*(coverageAt(p,float2(-0.125,-0.375),true)+coverageAt(p,float2(0.375,-0.125),true)+coverageAt(p,float2(-0.375,0.125),true)+coverageAt(p,float2(0.125,0.375),true));
+ }else a=coverageAt(p,float2(0,0),false);
  return float4(p.color.rgb*a,a);
 }
